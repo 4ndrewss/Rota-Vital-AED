@@ -85,6 +85,8 @@ javac -d bin $(find src -name "*.java")
 java -cp bin br.org.cesar.rotavital.estoque.TesteEstoque
 java -cp bin br.org.cesar.rotavital.fila.TesteFila
 java -cp bin br.org.cesar.rotavital.historico.TestePilha
+java -cp bin br.org.cesar.rotavital.compatibilidade.TesteCompatibilidade   # Unidade 2
+java -cp bin br.org.cesar.rotavital.estoque.TesteValidade                  # Unidade 2
 ```
 
 No PowerShell, troque a linha do `javac` por:
@@ -92,6 +94,51 @@ No PowerShell, troque a linha do `javac` por:
 ```
 javac -d bin (Get-ChildItem -Recurse src -Filter *.java).FullName
 ```
+
+## 🧬 Unidade 2: Compatibilidade ABO/Rh e prioridade por validade
+
+Os mesmos algoritmos estão em C e em Java, com nomes equivalentes e os mesmos casos de teste (mesmos resultados nas duas linguagens). A complexidade de cada função está comentada no código, ao lado dela.
+
+### Matriz de compatibilidade ABO/Rh
+
+Matriz 8×8 doador × receptor para concentrado de hemácias, com os índices `0=A+ 1=A- 2=B+ 3=B- 4=AB+ 5=AB- 6=O+ 7=O-`. Por simplificação, plasma e plaquetas usam a mesma matriz (na prática eles têm regras próprias).
+
+| C (`compatibilidade.h` / `.c`) | Java (`compatibilidade/CompatibilidadeABO.java`) | Complexidade |
+|---|---|---|
+| `compat_indice_tipo(tipo)`: texto para índice, ou `TIPO_INVALIDO` (-1) | `indiceTipo(tipo)` | O(1) |
+| `compat_nome_tipo(indice)` | `nomeTipo(indice)` | O(1) |
+| `compat_pode_doar_indice(doador, receptor)` | `podeDoarIndice(doador, receptor)` | O(1) |
+| `compat_pode_doar("O-", "A+")`: tipo inválido retorna 0 | `podeDoar("O-", "A+")`: tipo inválido retorna `false` | O(1) |
+
+### Prioridade por validade (o que vence primeiro sai primeiro)
+
+Usa a lista encadeada de estoque da Unidade 1, mantida ordenada por validade, com a data mais próxima no início. As datas `AAAA-MM-DD` são comparadas como o inteiro `AAAAMMDD`. Quando duas validades são iguais, quem chegou antes sai antes. **Num estoque ordenado por validade, insira sempre com a função de inserção por validade**, porque o `inserir` da Unidade 1 põe o lote no fim e quebra a ordem.
+
+| C (`validade.h` / `.c`) | Java (`estoque/Validade.java` e métodos em `estoque/Estoque.java`) | Complexidade |
+|---|---|---|
+| `validade_para_int(data)`: `AAAAMMDD`, ou -1 se a data for inválida | `Validade.paraInt(data)` | O(1) |
+| `estoque_inserir_por_validade(estoque, &item)` | `inserirPorValidade(item)` | O(n) |
+| `estoque_vence_primeiro(estoque)` | `vencePrimeiro()` | O(1) |
+| `estoque_dar_baixa_vence_primeiro(estoque, &removido)`: tira o nó e libera com `free` | `darBaixaVencePrimeiro()` | O(1) |
+| `estoque_vence_primeiro_compativel(estoque, tipoReceptor, componente)` | `vencePrimeiroCompativel(tipoReceptor, componente)` | O(n) |
+
+`estoque_vence_primeiro_compativel` / `vencePrimeiroCompativel` são o ponto de integração: devolvem o lote do hemocomponente pedido que vence antes entre os tipos compatíveis com o receptor. Para dar baixa em parte dele, use `estoque_retirar` / `retirar` da Unidade 1 com o código do lote.
+
+### ▶️ Rodando os testes da Unidade 2
+
+Em C, os novos testes (`teste_compatibilidade.c` e `teste_validade.c`) já rodam junto com os outros em `testar.bat`, `./testar.sh` e `make teste`. Para compilar só eles:
+
+```
+cd C
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_compatibilidade teste_compatibilidade.c compatibilidade.c
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_validade teste_validade.c validade.c compatibilidade.c estoque.c comum.c
+./bin/teste_compatibilidade
+./bin/teste_validade
+```
+
+Em Java, rode `TesteCompatibilidade` e `TesteValidade` (veja os comandos acima).
+
+Os lotes usados nos testes de validade são **provisórios**, até o grupo publicar o conjunto de dados de exemplo combinado.
 
 ---
 
