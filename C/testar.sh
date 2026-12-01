@@ -15,7 +15,9 @@ CFLAGS="-std=c99 -Wall -Wextra -pedantic"
 echo "Compilando..."
 gcc $CFLAGS -o bin/teste_estoque teste_estoque.c estoque.c comum.c &&
 gcc $CFLAGS -o bin/teste_fila teste_fila.c fila.c comum.c &&
-gcc $CFLAGS -o bin/teste_pilha teste_pilha.c pilha.c comum.c || {
+gcc $CFLAGS -o bin/teste_pilha teste_pilha.c pilha.c comum.c &&
+gcc $CFLAGS -o bin/teste_compatibilidade teste_compatibilidade.c compatibilidade.c &&
+gcc $CFLAGS -o bin/teste_validade teste_validade.c validade.c compatibilidade.c estoque.c comum.c || {
     echo
     echo "Erro de compilacao."
     exit 1
@@ -25,6 +27,8 @@ falhas=0
 ./bin/teste_estoque || falhas=1
 ./bin/teste_fila || falhas=1
 ./bin/teste_pilha || falhas=1
+./bin/teste_compatibilidade || falhas=1
+./bin/teste_validade || falhas=1
 
 echo
 if [ "$falhas" -eq 0 ]; then

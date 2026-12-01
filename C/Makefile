@@ -2,7 +2,8 @@ CC = gcc
 CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
 BIN = bin
 
-all: $(BIN)/rotavital $(BIN)/teste_estoque $(BIN)/teste_fila $(BIN)/teste_pilha
+all: $(BIN)/rotavital $(BIN)/teste_estoque $(BIN)/teste_fila $(BIN)/teste_pilha \
+     $(BIN)/teste_compatibilidade $(BIN)/teste_validade
 
 $(BIN):
 	mkdir -p $(BIN)
@@ -19,10 +20,18 @@ $(BIN)/teste_fila: teste_fila.c fila.c comum.c fila.h comum.h teste.h | $(BIN)
 $(BIN)/teste_pilha: teste_pilha.c pilha.c comum.c pilha.h comum.h teste.h | $(BIN)
 	$(CC) $(CFLAGS) -o $@ teste_pilha.c pilha.c comum.c
 
-teste: $(BIN)/teste_estoque $(BIN)/teste_fila $(BIN)/teste_pilha
+$(BIN)/teste_compatibilidade: teste_compatibilidade.c compatibilidade.c compatibilidade.h teste.h | $(BIN)
+	$(CC) $(CFLAGS) -o $@ teste_compatibilidade.c compatibilidade.c
+
+$(BIN)/teste_validade: teste_validade.c validade.c compatibilidade.c estoque.c comum.c validade.h compatibilidade.h estoque.h comum.h teste.h | $(BIN)
+	$(CC) $(CFLAGS) -o $@ teste_validade.c validade.c compatibilidade.c estoque.c comum.c
+
+teste: $(BIN)/teste_estoque $(BIN)/teste_fila $(BIN)/teste_pilha $(BIN)/teste_compatibilidade $(BIN)/teste_validade
 	./$(BIN)/teste_estoque
 	./$(BIN)/teste_fila
 	./$(BIN)/teste_pilha
+	./$(BIN)/teste_compatibilidade
+	./$(BIN)/teste_validade
 
 clean:
 	rm -rf $(BIN)
