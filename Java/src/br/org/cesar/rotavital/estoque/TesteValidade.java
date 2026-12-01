@@ -5,16 +5,23 @@ import br.org.cesar.rotavital.comum.TipoHemocomponente;
 import java.util.List;
 
 import static br.org.cesar.rotavital.comum.TipoHemocomponente.HEMACIAS;
-import static br.org.cesar.rotavital.comum.TipoHemocomponente.PLAQUETAS;
 import static br.org.cesar.rotavital.comum.TipoHemocomponente.PLASMA;
 
 /**
  * Casos de teste da prioridade por validade, equivalentes a teste_validade.c,
  * com a mesma saída [PASSOU]/[FALHOU]. Sem JUnit, para rodar só com javac/java.
  *
- * DADOS PROVISÓRIOS: o grupo ainda não publicou no repositório o conjunto de
- * exemplo combinado (hospitais e estoque). Os lotes abaixo são um conjunto
- * pequeno, só para os testes; troque pelos dados oficiais quando existirem.
+ * Cenário oficial combinado pelo grupo (estoqueCenarioOficial e o teste de
+ * ponta a ponta). Datas no formato do grupo, DD/MM/AAAA:
+ *   Bolsa 01  O+   10/12/2026
+ *   Bolsa 02  O+   05/12/2026
+ *   Bolsa 03  A-   08/12/2026
+ *   Bolsa 04  AB+  15/12/2026
+ *   Pedido: Hospital Restauração, tipo A+, 2 bolsas -> sai Bolsa 02 (O+) e depois Bolsa 03 (A-).
+ * Hemocentro (0,0), Hospital Restauração (10,20), Hospital Português (15,5) e
+ * Hospital Oswaldo Cruz (5,12) são usados pela rota, de outro membro; não entram aqui.
+ *
+ * Os lotes L*, V* e X* são casos de borda sintéticos (ordem, empates, vazio).
  */
 public class TesteValidade {
 
@@ -81,14 +88,19 @@ public class TesteValidade {
         return estoque;
     }
 
-    /* Conjunto PROVISÓRIO para o filtro por tipo compatível. */
-    private static Estoque estoqueParaCompatibilidade() {
+    /** Insere uma bolsa (1 unidade de hemácias) com a data no formato do grupo, DD/MM/AAAA. */
+    private static void inserirBolsa(Estoque estoque, String codigo, String tipo, String dataDdMmAaaa) {
+        estoque.inserirPorValidade(new ItemEstoque(codigo, tipo, HEMACIAS, 1,
+                Validade.converterDdMmAaaa(dataDdMmAaaa)));
+    }
+
+    /* Cenário oficial, inserido na ordem de cadastro (fora da ordem de validade). */
+    private static Estoque estoqueCenarioOficial() {
         Estoque estoque = new Estoque();
-        inserir(estoque, "E5", "A-", HEMACIAS, "2026-12-10");
-        inserir(estoque, "E1", "A+", HEMACIAS, "2026-12-03");
-        inserir(estoque, "E4", "O-", HEMACIAS, "2026-12-08");
-        inserir(estoque, "E2", "O-", PLASMA,   "2026-12-04");
-        inserir(estoque, "E3", "B+", HEMACIAS, "2026-12-06");
+        inserirBolsa(estoque, "Bolsa 01", "O+", "10/12/2026");
+        inserirBolsa(estoque, "Bolsa 02", "O+", "05/12/2026");
+        inserirBolsa(estoque, "Bolsa 03", "A-", "08/12/2026");
+        inserirBolsa(estoque, "Bolsa 04", "AB+", "15/12/2026");
         return estoque;
     }
 
@@ -104,6 +116,17 @@ public class TesteValidade {
         verificar(Validade.paraInt(null) == -1, "null");
     }
 
+    private static void converterDdMmAaaa() {
+        verificar("2026-12-10".equals(Validade.converterDdMmAaaa("10/12/2026")), "10/12/2026");
+        verificar(Validade.paraInt(Validade.converterDdMmAaaa("10/12/2026")) == 20261210, "AAAAMMDD");
+        verificar(Validade.paraInt(Validade.converterDdMmAaaa("05/12/2026")) == 20261205, "05/12/2026");
+        verificar(Validade.converterDdMmAaaa("2026-12-10") == null, "formato ISO");
+        verificar(Validade.converterDdMmAaaa("10/13/2026") == null, "mes 13");
+        verificar(Validade.converterDdMmAaaa("1/12/2026") == null, "dia com 1 digito");
+        verificar(Validade.converterDdMmAaaa("aa/12/2026") == null, "letras");
+        verificar(Validade.converterDdMmAaaa(null) == null, "null");
+    }
+
     /* ---------- Inserir ordenado ---------- */
 
     private static void inserirForaDeOrdemFicaOrdenado() {
@@ -117,6 +140,36 @@ public class TesteValidade {
         inserir(estoque, "V3", "B+", HEMACIAS, "2026-12-05");
         inserir(estoque, "V4", "AB+", HEMACIAS, "2026-12-10");
         verificar(ordemE(estoque, "V3", "V1", "V2", "V4"), "ordem V3 V1 V2 V4");
+    }
+
+    private static void inserirNoInicioMeioEFim() {
+        Estoque estoque = new Estoque();
+        inserir(estoque, "M1", "O+", HEMACIAS, "2026-12-10");
+        inserir(estoque, "M2", "O+", HEMACIAS, "2026-12-01"); /* início */
+        verificar(ordemE(estoque, "M2", "M1"), "apos inicio");
+        inserir(estoque, "M3", "O+", HEMACIAS, "2026-12-20"); /* fim */
+        verificar(ordemE(estoque, "M2", "M1", "M3"), "apos fim");
+        inserir(estoque, "M4", "O+", HEMACIAS, "2026-12-05"); /* meio */
+        verificar(ordemE(estoque, "M2", "M4", "M1", "M3"), "apos meio");
+        verificar(estoque.ordenadoPorValidade(), "ordenado");
+    }
+
+    private static void umSoElemento() {
+        Estoque estoque = new Estoque();
+        inserir(estoque, "U1", "B+", HEMACIAS, "2026-12-07");
+        verificar(estoque.vencePrimeiro().getCodigo().equals("U1"), "vencePrimeiro U1");
+        verificar(estoque.darBaixaVencePrimeiro().getCodigo().equals("U1"), "baixa U1");
+        verificar(estoque.vazio() && estoque.tamanho() == 0, "vazio");
+        verificar(lanca(estoque::darBaixaVencePrimeiro, EstoqueException.class), "baixa em vazio");
+        inserir(estoque, "U2", "B+", HEMACIAS, "2026-12-08"); /* lista reutilizável após esvaziar */
+        verificar(estoque.tamanho() == 1, "tamanho 1");
+    }
+
+    private static void misturaComInserirDaUnidade1EDetectada() {
+        Estoque estoque = estoqueForaDeOrdem();
+        verificar(estoque.ordenadoPorValidade(), "ordenado antes");
+        estoque.inserir(new ItemEstoque("L0", "O+", HEMACIAS, 1, "2026-11-01")); /* Unidade 1, por engano */
+        verificar(!estoque.ordenadoPorValidade(), "verificacao acusa");
     }
 
     private static void inserirInvalidoOuDuplicadoERejeitado() {
@@ -176,14 +229,52 @@ public class TesteValidade {
     }
 
     private static void vencePrimeiroEntreCompativeis() {
-        Estoque estoque = estoqueParaCompatibilidade();
-        verificar("E1".equals(codigoOuNull(estoque.vencePrimeiroCompativel("A+", HEMACIAS))), "A+ -> E1");
-        verificar("E4".equals(codigoOuNull(estoque.vencePrimeiroCompativel("A-", HEMACIAS))), "A- -> E4");
-        verificar("E4".equals(codigoOuNull(estoque.vencePrimeiroCompativel("B-", HEMACIAS))), "B- -> E4");
-        verificar("E1".equals(codigoOuNull(estoque.vencePrimeiroCompativel("AB+", HEMACIAS))), "AB+ -> E1");
-        verificar("E2".equals(codigoOuNull(estoque.vencePrimeiroCompativel("O-", PLASMA))), "O- plasma -> E2");
-        verificar(estoque.vencePrimeiroCompativel("AB+", PLAQUETAS) == null, "sem plaquetas");
-        verificar(estoque.tamanho() == 5, "consultar nao remove");
+        Estoque estoque = estoqueCenarioOficial(); /* 02 O+, 03 A-, 01 O+, 04 AB+ */
+        verificar("Bolsa 02".equals(codigoOuNull(estoque.vencePrimeiroCompativel("A+", HEMACIAS))), "A+");
+        verificar("Bolsa 03".equals(codigoOuNull(estoque.vencePrimeiroCompativel("A-", HEMACIAS))), "A-");
+        verificar("Bolsa 03".equals(codigoOuNull(estoque.vencePrimeiroCompativel("AB-", HEMACIAS))), "AB-");
+        verificar("Bolsa 02".equals(codigoOuNull(estoque.vencePrimeiroCompativel("AB+", HEMACIAS))), "AB+");
+        verificar("Bolsa 02".equals(codigoOuNull(estoque.vencePrimeiroCompativel("B+", HEMACIAS))), "B+");
+        verificar(estoque.vencePrimeiroCompativel("O-", HEMACIAS) == null, "O- nenhum");
+        verificar(estoque.vencePrimeiroCompativel("B-", HEMACIAS) == null, "B- nenhum");
+        verificar(estoque.vencePrimeiroCompativel("A+", PLASMA) == null, "filtra componente");
+        verificar(estoque.tamanho() == 4, "consultar nao remove");
+    }
+
+    /* ---------- Ponta a ponta (cenário oficial) ---------- */
+
+    private static void pontaAPontaCenarioOficial() {
+        Estoque estoque = new Estoque();
+        String[] esperadoSaida = {"Bolsa 02", "Bolsa 03"};
+        String[] tipoSaida = {"O+", "A-"};
+        int bolsasPedidas = 2; /* Pedido: Hospital Restauração, A+, 2 bolsas */
+
+        /* 1. Inserir as 4 bolsas na ordem de cadastro (fora da ordem de validade). */
+        inserirBolsa(estoque, "Bolsa 01", "O+", "10/12/2026");
+        inserirBolsa(estoque, "Bolsa 02", "O+", "05/12/2026");
+        inserirBolsa(estoque, "Bolsa 03", "A-", "08/12/2026");
+        inserirBolsa(estoque, "Bolsa 04", "AB+", "15/12/2026");
+        verificar(lanca(() -> inserirBolsa(estoque, "Bolsa 02", "O+", "05/12/2026"), EstoqueException.class),
+                "duplicada");
+
+        /* 2. Ordem por validade: 02, 03, 01, 04. */
+        verificar(ordemE(estoque, "Bolsa 02", "Bolsa 03", "Bolsa 01", "Bolsa 04"), "ordem 02 03 01 04");
+        verificar(Validade.paraInt(estoque.vencePrimeiro().getValidade()) == 20261205, "AAAAMMDD");
+
+        /* 3. Atender o pedido: filtro de compatíveis para A+ e baixa, duas vezes. */
+        for (int i = 0; i < bolsasPedidas; i++) {
+            ItemEstoque item = estoque.vencePrimeiroCompativel("A+", HEMACIAS);
+            verificar(item != null, "achou compativel " + i);
+            verificar(item.getCodigo().equals(esperadoSaida[i]), "saida " + i + " = " + esperadoSaida[i]);
+            verificar(item.getTipoSanguineo().equals(tipoSaida[i]), "tipo " + i + " = " + tipoSaida[i]);
+            estoque.retirar(item.getCodigo(), 1);
+            verificar(estoque.buscar(item.getCodigo()) == null, "baixa " + i);
+        }
+
+        /* 4. Sobram a 01 e a 04, ainda em ordem. AB+ não serve para A+. */
+        verificar(ordemE(estoque, "Bolsa 01", "Bolsa 04"), "sobram 01 e 04");
+        verificar(estoque.ordenadoPorValidade(), "ordenado");
+        verificar("Bolsa 01".equals(codigoOuNull(estoque.vencePrimeiroCompativel("A+", HEMACIAS))), "proxima 01");
     }
 
     private static void filtroSemCompativelOuTipoInvalido() {
@@ -200,21 +291,29 @@ public class TesteValidade {
 
         System.out.println("\n Comparar datas");
         rodar(TesteValidade::dataViraInteiroAaaammdd, "Data AAAA-MM-DD vira inteiro AAAAMMDD comparavel");
+        rodar(TesteValidade::converterDdMmAaaa, "Converter DD/MM/AAAA para AAAA-MM-DD (e AAAAMMDD)");
 
         System.out.println("\n Inserir ordenado");
         rodar(TesteValidade::inserirForaDeOrdemFicaOrdenado, "Inserir fora de ordem fica ordenado por validade");
+        rodar(TesteValidade::inserirNoInicioMeioEFim, "Inserir no inicio, no meio e no fim");
         rodar(TesteValidade::validadesIguaisMantemOrdemDeChegada, "Validades iguais mantem a ordem de chegada");
         rodar(TesteValidade::inserirInvalidoOuDuplicadoERejeitado, "Inserir invalido ou duplicado e rejeitado");
+        rodar(TesteValidade::misturaComInserirDaUnidade1EDetectada, "Mistura com o inserir da Unidade 1 e detectada");
 
         System.out.println("\n Vence primeiro / dar baixa");
         rodar(TesteValidade::pegarOQueVenceAntes, "Pegar o lote que vence antes");
         rodar(TesteValidade::darBaixaRetiraNaOrdemDeValidade, "Dar baixa retira na ordem de validade");
         rodar(TesteValidade::listaVazia, "Lista vazia");
+        rodar(TesteValidade::umSoElemento, "Um so elemento");
         rodar(TesteValidade::retirarDaUnidade1MantemOrdem, "Retirar (Unidade 1) do meio mantem a ordem");
 
         System.out.println("\n Filtro por tipo compativel");
         rodar(TesteValidade::vencePrimeiroEntreCompativeis, "Vence primeiro entre os tipos compativeis");
         rodar(TesteValidade::filtroSemCompativelOuTipoInvalido, "Sem lote compativel ou tipo invalido retorna null");
+
+        System.out.println("\n Ponta a ponta (cenario oficial do grupo)");
+        rodar(TesteValidade::pontaAPontaCenarioOficial,
+                "Pedido A+ x2 do Hospital Restauracao: sai 02 (O+), depois 03 (A-)");
 
         System.out.printf("%nResultado: %d/%d casos passaram%n", casosExecutados - casosFalhos, casosExecutados);
         System.exit(casosFalhos == 0 ? 0 : 1);

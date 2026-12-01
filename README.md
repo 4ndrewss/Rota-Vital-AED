@@ -117,7 +117,9 @@ Usa a lista encadeada de estoque da Unidade 1, mantida ordenada por validade, co
 | C (`validade.h` / `.c`) | Java (`estoque/Validade.java` e métodos em `estoque/Estoque.java`) | Complexidade |
 |---|---|---|
 | `validade_para_int(data)`: `AAAAMMDD`, ou -1 se a data for inválida | `Validade.paraInt(data)` | O(1) |
+| `validade_converter_ddmmaaaa("10/12/2026", saida)`: formato do grupo para `AAAA-MM-DD` | `Validade.converterDdMmAaaa("10/12/2026")` | O(1) |
 | `estoque_inserir_por_validade(estoque, &item)` | `inserirPorValidade(item)` | O(n) |
+| `estoque_ordenado_por_validade(estoque)`: confere a ordem e detecta mistura com o `inserir` da Unidade 1 | `ordenadoPorValidade()` | O(n) |
 | `estoque_vence_primeiro(estoque)` | `vencePrimeiro()` | O(1) |
 | `estoque_dar_baixa_vence_primeiro(estoque, &removido)`: tira o nó e libera com `free` | `darBaixaVencePrimeiro()` | O(1) |
 | `estoque_vence_primeiro_compativel(estoque, tipoReceptor, componente)` | `vencePrimeiroCompativel(tipoReceptor, componente)` | O(n) |
@@ -175,7 +177,7 @@ gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_validade teste_validade.c vali
 
 Em Java, rode `TesteCompatibilidade` e `TesteValidade` (veja os comandos acima).
 
-Os lotes usados nos testes de validade são **provisórios**, até o grupo publicar o conjunto de dados de exemplo combinado.
+Os testes de validade usam o **cenário oficial do grupo**: as bolsas 01 (O+, 10/12/2026), 02 (O+, 05/12/2026), 03 (A-, 08/12/2026) e 04 (AB+, 15/12/2026), e o pedido do Hospital Restauração por 2 bolsas A+. O teste de ponta a ponta insere as bolsas fora de ordem, confere a ordem por validade (02, 03, 01, 04), atende o pedido com o filtro de compatíveis (sai a 02 e depois a 03) e confere que sobram a 01 e a 04. As posições dos hospitais são usadas pela rota, que é de outro membro. Os demais lotes dos testes (L\*, V\*, X\*) são casos de borda sintéticos.
 
 ---
 
