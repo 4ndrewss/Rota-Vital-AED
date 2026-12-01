@@ -1,5 +1,6 @@
 package br.org.cesar.rotavital.estoque;
 
+import br.org.cesar.rotavital.compatibilidade.CompatibilidadeABO;
 import br.org.cesar.rotavital.comum.TipoHemocomponente;
 import br.org.cesar.rotavital.comum.Validacao;
 
@@ -30,6 +31,8 @@ public class Estoque {
 
     /**
      * Insere uma cópia do item no fim da lista.
+     * Não use num estoque ordenado por validade (Unidade 2): lá a inserção é
+     * inserirPorValidade; este método quebraria a ordem.
      *
      * @throws IllegalArgumentException se algum campo for inválido
      * @throws EstoqueException         se o código já estiver cadastrado
@@ -51,6 +54,111 @@ public class Estoque {
             ultimo.proximo = novo;
         }
         tamanho++;
+    }
+
+    /* ---------- Prioridade por validade (Unidade 2; equivalente a validade.c) ----------
+     *
+     * Num estoque usado por prioridade de validade, insira SEMPRE com
+     * inserirPorValidade: o inserir() da Unidade 1 põe no fim e quebraria a ordem
+     * (e vencePrimeiro devolveria o lote errado). Para conferir, use ordenadoPorValidade().
+     * remover() e retirar() podem ser usados normalmente (tirar um nó não desordena).
+     */
+
+    /**
+     * Insere uma cópia do item mantendo a lista ordenada por validade (mais próxima
+     * no início). Validades iguais: o novo entra DEPOIS dos que já existem com a mesma
+     * data (quem chegou antes sai antes). Equivalente a estoque_inserir_por_validade.
+     * Complexidade: O(n): um laço percorre a lista para achar a posição
+     * (mais um O(n) da checagem de código duplicado).
+     *
+     * @throws IllegalArgumentException se algum campo for inválido
+     * @throws EstoqueException         se o código já estiver cadastrado
+     */
+    public void inserirPorValidade(ItemEstoque item) {
+        validar(item);
+        if (buscarNo(item.getCodigo()) != null) {
+            throw new EstoqueException(EstoqueException.Motivo.CODIGO_DUPLICADO);
+        }
+
+        NoEstoque novo = new NoEstoque(new ItemEstoque(item));
+        int dataNovo = Validade.paraInt(item.getValidade());
+
+        /* Lista vazia ou novo vence ANTES do primeiro: vira a cabeça (< estrito). */
+        if (inicio == null || dataNovo < Validade.paraInt(inicio.item.getValidade())) {
+            novo.proximo = inicio;
+            inicio = novo;
+        } else {
+            /* Avança enquanto o próximo vencer antes ou no mesmo dia do novo. */
+            NoEstoque anterior = inicio;
+            while (anterior.proximo != null
+                    && Validade.paraInt(anterior.proximo.item.getValidade()) <= dataNovo) {
+                anterior = anterior.proximo;
+            }
+            novo.proximo = anterior.proximo;
+            anterior.proximo = novo;
+        }
+        tamanho++;
+    }
+
+    /**
+     * true se a lista está em ordem de validade (cada lote vence no mesmo dia ou depois
+     * do anterior). Serve para detectar mistura por engano com inserir().
+     * Equivalente a estoque_ordenado_por_validade. Complexidade: O(n), um laço pela lista.
+     */
+    public boolean ordenadoPorValidade() {
+        for (NoEstoque atual = inicio; atual != null && atual.proximo != null; atual = atual.proximo) {
+            if (Validade.paraInt(atual.item.getValidade()) > Validade.paraInt(atual.proximo.item.getValidade())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Cópia do lote que vence antes (o primeiro da lista), ou null se vazio.
+     * Equivalente a estoque_vence_primeiro. Complexidade: O(1).
+     */
+    public ItemEstoque vencePrimeiro() {
+        return inicio == null ? null : new ItemEstoque(inicio.item);
+    }
+
+    /**
+     * Retira (dá baixa em) o lote inteiro que vence antes e o devolve.
+     * Equivalente a estoque_dar_baixa_vence_primeiro. Complexidade: O(1).
+     *
+     * @throws EstoqueException (NAO_ENCONTRADO) se o estoque estiver vazio
+     */
+    public ItemEstoque darBaixaVencePrimeiro() {
+        if (inicio == null) {
+            throw new EstoqueException(EstoqueException.Motivo.NAO_ENCONTRADO);
+        }
+        ItemEstoque removido = inicio.item;
+        inicio = inicio.proximo;
+        tamanho--;
+        return removido;
+    }
+
+    /**
+     * Para a integração: entre os lotes do hemocomponente pedido cujo tipo pode doar
+     * para tipoReceptor (CompatibilidadeABO), devolve uma cópia do que vence antes,
+     * ou null se não houver (ou se o tipo do receptor for inválido).
+     * Para dar baixa, use retirar(item.getCodigo(), quantidade).
+     * Equivalente a estoque_vence_primeiro_compativel.
+     * Complexidade: O(n) no pior caso (um laço pela lista, consulta O(1) à matriz por nó).
+     */
+    public ItemEstoque vencePrimeiroCompativel(String tipoReceptor, TipoHemocomponente componente) {
+        int receptor = CompatibilidadeABO.indiceTipo(tipoReceptor);
+        if (receptor == CompatibilidadeABO.TIPO_INVALIDO) {
+            return null;
+        }
+        for (NoEstoque atual = inicio; atual != null; atual = atual.proximo) {
+            if (atual.item.getComponente() == componente
+                    && CompatibilidadeABO.podeDoarIndice(
+                            CompatibilidadeABO.indiceTipo(atual.item.getTipoSanguineo()), receptor)) {
+                return new ItemEstoque(atual.item);
+            }
+        }
+        return null;
     }
 
     /**

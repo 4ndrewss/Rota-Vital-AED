@@ -85,6 +85,8 @@ javac -d bin $(find src -name "*.java")
 java -cp bin br.org.cesar.rotavital.estoque.TesteEstoque
 java -cp bin br.org.cesar.rotavital.fila.TesteFila
 java -cp bin br.org.cesar.rotavital.historico.TestePilha
+java -cp bin br.org.cesar.rotavital.compatibilidade.TesteCompatibilidade   # Unidade 2
+java -cp bin br.org.cesar.rotavital.estoque.TesteValidade                  # Unidade 2
 ```
 
 No PowerShell, troque a linha do `javac` por:
@@ -92,6 +94,90 @@ No PowerShell, troque a linha do `javac` por:
 ```
 javac -d bin (Get-ChildItem -Recurse src -Filter *.java).FullName
 ```
+
+## 🧬 Unidade 2: Compatibilidade ABO/Rh e prioridade por validade
+
+Os mesmos algoritmos estão em C e em Java, com nomes equivalentes e os mesmos casos de teste (mesmos resultados nas duas linguagens). A complexidade de cada função está comentada no código, ao lado dela.
+
+### Matriz de compatibilidade ABO/Rh
+
+Matriz 8×8 doador × receptor para concentrado de hemácias, com os índices `0=A+ 1=A- 2=B+ 3=B- 4=AB+ 5=AB- 6=O+ 7=O-`. Por simplificação, plasma e plaquetas usam a mesma matriz (na prática eles têm regras próprias).
+
+| C (`compatibilidade.h` / `.c`) | Java (`compatibilidade/CompatibilidadeABO.java`) | Complexidade |
+|---|---|---|
+| `compat_indice_tipo(tipo)`: texto para índice, ou `TIPO_INVALIDO` (-1) | `indiceTipo(tipo)` | O(1) |
+| `compat_nome_tipo(indice)` | `nomeTipo(indice)` | O(1) |
+| `compat_pode_doar_indice(doador, receptor)` | `podeDoarIndice(doador, receptor)` | O(1) |
+| `compat_pode_doar("O-", "A+")`: tipo inválido retorna 0 | `podeDoar("O-", "A+")`: tipo inválido retorna `false` | O(1) |
+
+### Prioridade por validade (o que vence primeiro sai primeiro)
+
+Usa a lista encadeada de estoque da Unidade 1, mantida ordenada por validade, com a data mais próxima no início. As datas `AAAA-MM-DD` são comparadas como o inteiro `AAAAMMDD`. Quando duas validades são iguais, quem chegou antes sai antes. **Num estoque ordenado por validade, insira sempre com a função de inserção por validade**, porque o `inserir` da Unidade 1 põe o lote no fim e quebra a ordem.
+
+| C (`validade.h` / `.c`) | Java (`estoque/Validade.java` e métodos em `estoque/Estoque.java`) | Complexidade |
+|---|---|---|
+| `validade_para_int(data)`: `AAAAMMDD`, ou -1 se a data for inválida | `Validade.paraInt(data)` | O(1) |
+| `validade_converter_ddmmaaaa("10/12/2026", saida)`: formato do grupo para `AAAA-MM-DD` | `Validade.converterDdMmAaaa("10/12/2026")` | O(1) |
+| `estoque_inserir_por_validade(estoque, &item)` | `inserirPorValidade(item)` | O(n) |
+| `estoque_ordenado_por_validade(estoque)`: confere a ordem e detecta mistura com o `inserir` da Unidade 1 | `ordenadoPorValidade()` | O(n) |
+| `estoque_vence_primeiro(estoque)` | `vencePrimeiro()` | O(1) |
+| `estoque_dar_baixa_vence_primeiro(estoque, &removido)`: tira o nó e libera com `free` | `darBaixaVencePrimeiro()` | O(1) |
+| `estoque_vence_primeiro_compativel(estoque, tipoReceptor, componente)` | `vencePrimeiroCompativel(tipoReceptor, componente)` | O(n) |
+
+`estoque_vence_primeiro_compativel` / `vencePrimeiroCompativel` são o ponto de integração: devolvem o lote do hemocomponente pedido que vence antes entre os tipos compatíveis com o receptor. Para dar baixa em parte dele, use `estoque_retirar` / `retirar` da Unidade 1 com o código do lote.
+
+### Tradução C → Java: structs, campos e variáveis
+
+**Matriz de compatibilidade** (`compatibilidade.h` / `.c` → `CompatibilidadeABO.java`)
+
+| C | Java | Observação |
+|---|---|---|
+| `#define NUM_TIPOS_SANGUINEOS 8` | `public static final int NUM_TIPOS_SANGUINEOS = 8` | constante de compilação → constante de classe |
+| `#define TIPO_INVALIDO (-1)` | `public static final int TIPO_INVALIDO = -1` | mesmo valor sentinela nas duas linguagens |
+| `static const char *NOMES_TIPOS[NUM_TIPOS_SANGUINEOS]` | `private static final String[] NOMES_TIPOS` | vetor de ponteiros para `char` → vetor de `String`; a comparação troca `strcmp(...) == 0` por `equals` |
+| `static const int MATRIZ[8][8]` (valores 0/1) | `private static final boolean[][] MATRIZ` (valores `T`/`F`) | `int` usado como booleano → `boolean` de verdade; em Java, `T` e `F` são apelidos de `true` e `false` |
+| retorno `int` (1/0) de `compat_pode_doar` | retorno `boolean` de `podeDoar` | |
+| `const char *tipo` = `NULL` | `String tipo` = `null` | |
+| `int i` (laço de `compat_indice_tipo`) | `int i` | |
+
+**Prioridade por validade** (`estoque.h` + `validade.h` / `.c` → `ItemEstoque.java`, `Estoque.java`, `Validade.java`)
+
+| C | Java | Observação |
+|---|---|---|
+| `typedef struct { ... } ItemEstoque` | `public class ItemEstoque` | struct → classe com campos privados e getters/setters |
+| `char codigo[TAM_CODIGO]` (`TAM_CODIGO` 16, com o `'\0'`) | `private String codigo` (`ItemEstoque.TAM_CODIGO` = 15 caracteres) | vetor de tamanho fixo → `String`; em Java não há `'\0'`, por isso 15 |
+| `char tipoSanguineo[TAM_TIPO_SANGUINEO]` | `private String tipoSanguineo` | `TAM_TIPO_SANGUINEO` não tem equivalente: a validação usa `Validacao.tipoSanguineoValido` |
+| `TipoHemocomponente componente` | `private TipoHemocomponente componente` | `enum` de C → `enum` de Java (`comum/TipoHemocomponente.java`) |
+| `int quantidade` | `private int quantidade` | |
+| `char validade[TAM_DATA]` (`"AAAA-MM-DD"`) | `private String validade` | `TAM_DATA` não tem equivalente: a validação usa `Validacao.dataValida` |
+| `typedef struct NoEstoque { ItemEstoque item; struct NoEstoque *proximo; } NoEstoque` | `private static class NoEstoque { final ItemEstoque item; NoEstoque proximo; }` (dentro de `Estoque`) | o nó com **ponteiro** `*proximo` vira classe com **referência** `proximo`. Em C o item fica **por valor** dentro do nó; em Java o nó guarda a referência a uma **cópia** (`new ItemEstoque(item)`) |
+| `typedef struct { NoEstoque *inicio; int tamanho; } Estoque` | `public class Estoque` com `private NoEstoque inicio; private int tamanho;` | a struct passada por ponteiro (`Estoque *estoque`) vira o próprio objeto (`this`) |
+| `Estoque *estoque_criar(void)` / `estoque_destruir(&estoque)` | `new Estoque()` / sem equivalente | o coletor de lixo libera a memória |
+| `typedef enum { ESTOQUE_OK, ... } ResultadoEstoque` | exceções | `ESTOQUE_OK` → retorno normal; `ESTOQUE_PARAMETRO_INVALIDO` → `IllegalArgumentException`; `ESTOQUE_CODIGO_DUPLICADO`, `ESTOQUE_NAO_ENCONTRADO` e `ESTOQUE_QUANTIDADE_INSUFICIENTE` → `EstoqueException` com `Motivo.CODIGO_DUPLICADO`, `NAO_ENCONTRADO` e `QUANTIDADE_INSUFICIENTE`; `ESTOQUE_ERRO_MEMORIA` → sem equivalente (a JVM lança `OutOfMemoryError`) |
+| `NoEstoque *novo = malloc(sizeof(NoEstoque))` (em `estoque_inserir_por_validade`) | `NoEstoque novo = new NoEstoque(new ItemEstoque(item))` (em `inserirPorValidade`) | `malloc` → `new` |
+| `NoEstoque *anterior` | `NoEstoque anterior` | percorre a lista até a posição de inserção |
+| `int dataNovo` | `int dataNovo` | validade do novo lote como `AAAAMMDD` |
+| `NoEstoque *primeiro` + `free(primeiro)` (em `estoque_dar_baixa_vence_primeiro`) | `inicio = inicio.proximo` (em `darBaixaVencePrimeiro`) | sem `free`: o nó sem referência é recolhido pelo coletor de lixo |
+| parâmetro de saída `ItemEstoque *removido` (cópia feita antes do `free`) | valor de retorno `ItemEstoque removido` | |
+| retorno `NoEstoque *` de `estoque_vence_primeiro` e `estoque_vence_primeiro_compativel` (ponteiro para o nó interno) | retorno `ItemEstoque` (cópia) de `vencePrimeiro` e `vencePrimeiroCompativel` | Java não expõe o nó: devolve uma cópia do item, como o `buscar` da Unidade 1 |
+| `int receptor` / `NoEstoque *atual` | `int receptor` / `NoEstoque atual` | índice do receptor na matriz e nó corrente do laço |
+| `int ano, mes, dia` (em `validade_para_int`) | `int ano, mes, dia` (em `Validade.paraInt`) | em C, aritmética com `data[i] - '0'`; em Java, `Integer.parseInt(substring)` |
+
+### ▶️ Rodando os testes da Unidade 2
+
+Em C, os novos testes (`teste_compatibilidade.c` e `teste_validade.c`) já rodam junto com os outros em `testar.bat`, `./testar.sh` e `make teste`. Para compilar só eles:
+
+```
+cd C
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_compatibilidade teste_compatibilidade.c compatibilidade.c
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_validade teste_validade.c validade.c compatibilidade.c estoque.c comum.c
+./bin/teste_compatibilidade
+./bin/teste_validade
+```
+
+Em Java, rode `TesteCompatibilidade` e `TesteValidade` (veja os comandos acima).
+
+Os testes de validade usam o **cenário oficial do grupo**: as bolsas 01 (O+, 10/12/2026), 02 (O+, 05/12/2026), 03 (A-, 08/12/2026) e 04 (AB+, 15/12/2026), e o pedido do Hospital Restauração por 2 bolsas A+. O teste de ponta a ponta insere as bolsas fora de ordem, confere a ordem por validade (02, 03, 01, 04), atende o pedido com o filtro de compatíveis (sai a 02 e depois a 03) e confere que sobram a 01 e a 04. As posições dos hospitais são usadas pela rota, que é de outro membro. Os demais lotes dos testes (L\*, V\*, X\*) são casos de borda sintéticos.
 
 ---
 
