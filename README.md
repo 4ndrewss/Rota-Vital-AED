@@ -124,6 +124,43 @@ Usa a lista encadeada de estoque da Unidade 1, mantida ordenada por validade, co
 
 `estoque_vence_primeiro_compativel` / `vencePrimeiroCompativel` são o ponto de integração: devolvem o lote do hemocomponente pedido que vence antes entre os tipos compatíveis com o receptor. Para dar baixa em parte dele, use `estoque_retirar` / `retirar` da Unidade 1 com o código do lote.
 
+### Tradução C → Java: structs, campos e variáveis
+
+**Matriz de compatibilidade** (`compatibilidade.h` / `.c` → `CompatibilidadeABO.java`)
+
+| C | Java | Observação |
+|---|---|---|
+| `#define NUM_TIPOS_SANGUINEOS 8` | `public static final int NUM_TIPOS_SANGUINEOS = 8` | constante de compilação → constante de classe |
+| `#define TIPO_INVALIDO (-1)` | `public static final int TIPO_INVALIDO = -1` | mesmo valor sentinela nas duas linguagens |
+| `static const char *NOMES_TIPOS[NUM_TIPOS_SANGUINEOS]` | `private static final String[] NOMES_TIPOS` | vetor de ponteiros para `char` → vetor de `String`; a comparação troca `strcmp(...) == 0` por `equals` |
+| `static const int MATRIZ[8][8]` (valores 0/1) | `private static final boolean[][] MATRIZ` (valores `T`/`F`) | `int` usado como booleano → `boolean` de verdade; em Java, `T` e `F` são apelidos de `true` e `false` |
+| retorno `int` (1/0) de `compat_pode_doar` | retorno `boolean` de `podeDoar` | |
+| `const char *tipo` = `NULL` | `String tipo` = `null` | |
+| `int i` (laço de `compat_indice_tipo`) | `int i` | |
+
+**Prioridade por validade** (`estoque.h` + `validade.h` / `.c` → `ItemEstoque.java`, `Estoque.java`, `Validade.java`)
+
+| C | Java | Observação |
+|---|---|---|
+| `typedef struct { ... } ItemEstoque` | `public class ItemEstoque` | struct → classe com campos privados e getters/setters |
+| `char codigo[TAM_CODIGO]` (`TAM_CODIGO` 16, com o `'\0'`) | `private String codigo` (`ItemEstoque.TAM_CODIGO` = 15 caracteres) | vetor de tamanho fixo → `String`; em Java não há `'\0'`, por isso 15 |
+| `char tipoSanguineo[TAM_TIPO_SANGUINEO]` | `private String tipoSanguineo` | `TAM_TIPO_SANGUINEO` não tem equivalente: a validação usa `Validacao.tipoSanguineoValido` |
+| `TipoHemocomponente componente` | `private TipoHemocomponente componente` | `enum` de C → `enum` de Java (`comum/TipoHemocomponente.java`) |
+| `int quantidade` | `private int quantidade` | |
+| `char validade[TAM_DATA]` (`"AAAA-MM-DD"`) | `private String validade` | `TAM_DATA` não tem equivalente: a validação usa `Validacao.dataValida` |
+| `typedef struct NoEstoque { ItemEstoque item; struct NoEstoque *proximo; } NoEstoque` | `private static class NoEstoque { final ItemEstoque item; NoEstoque proximo; }` (dentro de `Estoque`) | o nó com **ponteiro** `*proximo` vira classe com **referência** `proximo`. Em C o item fica **por valor** dentro do nó; em Java o nó guarda a referência a uma **cópia** (`new ItemEstoque(item)`) |
+| `typedef struct { NoEstoque *inicio; int tamanho; } Estoque` | `public class Estoque` com `private NoEstoque inicio; private int tamanho;` | a struct passada por ponteiro (`Estoque *estoque`) vira o próprio objeto (`this`) |
+| `Estoque *estoque_criar(void)` / `estoque_destruir(&estoque)` | `new Estoque()` / sem equivalente | o coletor de lixo libera a memória |
+| `typedef enum { ESTOQUE_OK, ... } ResultadoEstoque` | exceções | `ESTOQUE_OK` → retorno normal; `ESTOQUE_PARAMETRO_INVALIDO` → `IllegalArgumentException`; `ESTOQUE_CODIGO_DUPLICADO`, `ESTOQUE_NAO_ENCONTRADO` e `ESTOQUE_QUANTIDADE_INSUFICIENTE` → `EstoqueException` com `Motivo.CODIGO_DUPLICADO`, `NAO_ENCONTRADO` e `QUANTIDADE_INSUFICIENTE`; `ESTOQUE_ERRO_MEMORIA` → sem equivalente (a JVM lança `OutOfMemoryError`) |
+| `NoEstoque *novo = malloc(sizeof(NoEstoque))` (em `estoque_inserir_por_validade`) | `NoEstoque novo = new NoEstoque(new ItemEstoque(item))` (em `inserirPorValidade`) | `malloc` → `new` |
+| `NoEstoque *anterior` | `NoEstoque anterior` | percorre a lista até a posição de inserção |
+| `int dataNovo` | `int dataNovo` | validade do novo lote como `AAAAMMDD` |
+| `NoEstoque *primeiro` + `free(primeiro)` (em `estoque_dar_baixa_vence_primeiro`) | `inicio = inicio.proximo` (em `darBaixaVencePrimeiro`) | sem `free`: o nó sem referência é recolhido pelo coletor de lixo |
+| parâmetro de saída `ItemEstoque *removido` (cópia feita antes do `free`) | valor de retorno `ItemEstoque removido` | |
+| retorno `NoEstoque *` de `estoque_vence_primeiro` e `estoque_vence_primeiro_compativel` (ponteiro para o nó interno) | retorno `ItemEstoque` (cópia) de `vencePrimeiro` e `vencePrimeiroCompativel` | Java não expõe o nó: devolve uma cópia do item, como o `buscar` da Unidade 1 |
+| `int receptor` / `NoEstoque *atual` | `int receptor` / `NoEstoque atual` | índice do receptor na matriz e nó corrente do laço |
+| `int ano, mes, dia` (em `validade_para_int`) | `int ano, mes, dia` (em `Validade.paraInt`) | em C, aritmética com `data[i] - '0'`; em Java, `Integer.parseInt(substring)` |
+
 ### ▶️ Rodando os testes da Unidade 2
 
 Em C, os novos testes (`teste_compatibilidade.c` e `teste_validade.c`) já rodam junto com os outros em `testar.bat`, `./testar.sh` e `make teste`. Para compilar só eles:
