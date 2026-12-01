@@ -47,7 +47,9 @@ void estoque_destruir(Estoque **estoque);
 /* 1 se todos os campos do item são válidos (usado também por validade.c). O(1). */
 int estoque_item_valido(const ItemEstoque *item);
 
-/* Insere uma cópia de `item` no fim da lista. */
+/* Insere uma cópia de `item` no fim da lista.
+ * Não use num estoque ordenado por validade (Unidade 2): lá a inserção é
+ * estoque_inserir_por_validade (validade.h); este aqui quebraria a ordem. */
 ResultadoEstoque estoque_inserir(Estoque *estoque, const ItemEstoque *item);
 
 /* Remove (e libera) o item com o código informado. */

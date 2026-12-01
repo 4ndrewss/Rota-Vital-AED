@@ -14,6 +14,20 @@ public final class Validade {
     private Validade() {
     }
 
+    /**
+     * Converte do formato combinado pelo grupo, "DD/MM/AAAA", para o formato guardado
+     * no estoque, "AAAA-MM-DD". Retorna null se a entrada for inválida.
+     * Equivalente a validade_converter_ddmmaaaa. Complexidade: O(1).
+     */
+    public static String converterDdMmAaaa(String entrada) {
+        if (entrada == null || entrada.length() != 10
+                || entrada.charAt(2) != '/' || entrada.charAt(5) != '/') {
+            return null;
+        }
+        String saida = entrada.substring(6, 10) + "-" + entrada.substring(3, 5) + "-" + entrada.substring(0, 2);
+        return Validacao.dataValida(saida) ? saida : null;
+    }
+
     /** Converte "AAAA-MM-DD" em AAAAMMDD; retorna -1 se a data for inválida. O(1). */
     public static int paraInt(String data) {
         if (!Validacao.dataValida(data)) {

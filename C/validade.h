@@ -10,8 +10,9 @@
  *
  * ATENÇÃO: num estoque usado por prioridade de validade, insira SEMPRE com
  * estoque_inserir_por_validade. O estoque_inserir da Unidade 1 põe no fim e
- * quebraria a ordem. estoque_remover e estoque_retirar podem ser usados
- * normalmente: tirar um nó não desordena a lista.
+ * quebraria a ordem, e aí estoque_vence_primeiro devolveria o lote errado.
+ * Para conferir, use estoque_ordenado_por_validade. estoque_remover e
+ * estoque_retirar podem ser usados normalmente: tirar um nó não desordena a lista.
  *
  * Comparação de datas: a validade "AAAA-MM-DD" vira o inteiro AAAAMMDD
  * (ex.: "2026-12-01" -> 20261201). Como ano, mês e dia ocupam casas decimais
@@ -23,6 +24,19 @@
 /* Converte "AAAA-MM-DD" no inteiro AAAAMMDD. Retorna -1 se a data for inválida.
  * Complexidade: O(1) (formato de tamanho fixo). */
 int validade_para_int(const char *data);
+
+/* Converte a data do formato combinado pelo grupo, "DD/MM/AAAA", para o
+ * formato guardado no estoque, "AAAA-MM-DD" (que validade_para_int transforma
+ * em AAAAMMDD). `saida` precisa de TAM_DATA posições.
+ * Retorna 1 se converteu; 0 se a entrada for inválida (saida fica "").
+ * Complexidade: O(1) (formato de tamanho fixo). */
+int validade_converter_ddmmaaaa(const char *entrada, char saida[TAM_DATA]);
+
+/* 1 se a lista está em ordem de validade (cada lote vence no mesmo dia ou
+ * depois do anterior). Serve para detectar mistura por engano com o
+ * estoque_inserir da Unidade 1. Lista vazia ou NULL conta como ordenada.
+ * Complexidade: O(n), um laço pela lista. */
+int estoque_ordenado_por_validade(const Estoque *estoque);
 
 /* Insere uma cópia de `item` mantendo a lista ordenada por validade
  * (mais próxima no início). Validades iguais: o novo entra DEPOIS dos que já

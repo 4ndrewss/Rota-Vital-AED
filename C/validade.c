@@ -16,6 +16,42 @@ int validade_para_int(const char *data) {
     return ano * 10000 + mes * 100 + dia; /* AAAAMMDD */
 }
 
+/* O(1): copia um número fixo de caracteres ("DD/MM/AAAA" -> "AAAA-MM-DD"). */
+int validade_converter_ddmmaaaa(const char *entrada, char saida[TAM_DATA]) {
+    if (saida == NULL) {
+        return 0;
+    }
+    saida[0] = '\0';
+    if (entrada == NULL || strlen(entrada) != 10 || entrada[2] != '/' || entrada[5] != '/') {
+        return 0;
+    }
+    memcpy(saida, entrada + 6, 4);     /* AAAA */
+    saida[4] = '-';
+    memcpy(saida + 5, entrada + 3, 2); /* MM */
+    saida[7] = '-';
+    memcpy(saida + 8, entrada, 2);     /* DD */
+    saida[10] = '\0';
+    if (!data_valida(saida)) {         /* dígitos, mês 1-12 e dia 1-31 */
+        saida[0] = '\0';
+        return 0;
+    }
+    return 1;
+}
+
+/* O(n): um laço pela lista comparando cada nó com o seguinte. */
+int estoque_ordenado_por_validade(const Estoque *estoque) {
+    NoEstoque *atual;
+    if (estoque == NULL) {
+        return 1;
+    }
+    for (atual = estoque->inicio; atual != NULL && atual->proximo != NULL; atual = atual->proximo) {
+        if (validade_para_int(atual->item.validade) > validade_para_int(atual->proximo->item.validade)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* O(n): estoque_buscar (duplicado) percorre a lista uma vez e o laço de
  * posição percorre no máximo n nós; O(n) + O(n) = O(n). */
 ResultadoEstoque estoque_inserir_por_validade(Estoque *estoque, const ItemEstoque *item) {

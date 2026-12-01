@@ -31,6 +31,8 @@ public class Estoque {
 
     /**
      * Insere uma cópia do item no fim da lista.
+     * Não use num estoque ordenado por validade (Unidade 2): lá a inserção é
+     * inserirPorValidade; este método quebraria a ordem.
      *
      * @throws IllegalArgumentException se algum campo for inválido
      * @throws EstoqueException         se o código já estiver cadastrado
@@ -57,7 +59,8 @@ public class Estoque {
     /* ---------- Prioridade por validade (Unidade 2; equivalente a validade.c) ----------
      *
      * Num estoque usado por prioridade de validade, insira SEMPRE com
-     * inserirPorValidade: o inserir() da Unidade 1 põe no fim e quebraria a ordem.
+     * inserirPorValidade: o inserir() da Unidade 1 põe no fim e quebraria a ordem
+     * (e vencePrimeiro devolveria o lote errado). Para conferir, use ordenadoPorValidade().
      * remover() e retirar() podem ser usados normalmente (tirar um nó não desordena).
      */
 
@@ -95,6 +98,20 @@ public class Estoque {
             anterior.proximo = novo;
         }
         tamanho++;
+    }
+
+    /**
+     * true se a lista está em ordem de validade (cada lote vence no mesmo dia ou depois
+     * do anterior). Serve para detectar mistura por engano com inserir().
+     * Equivalente a estoque_ordenado_por_validade. Complexidade: O(n), um laço pela lista.
+     */
+    public boolean ordenadoPorValidade() {
+        for (NoEstoque atual = inicio; atual != null && atual.proximo != null; atual = atual.proximo) {
+            if (Validade.paraInt(atual.item.getValidade()) > Validade.paraInt(atual.proximo.item.getValidade())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
