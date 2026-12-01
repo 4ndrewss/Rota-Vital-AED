@@ -44,6 +44,9 @@ Estoque *estoque_criar(void);
 /* Libera todos os nós e o próprio estoque; deixa *estoque == NULL. */
 void estoque_destruir(Estoque **estoque);
 
+/* 1 se todos os campos do item são válidos (usado também por validade.c). O(1). */
+int estoque_item_valido(const ItemEstoque *item);
+
 /* Insere uma cópia de `item` no fim da lista. */
 ResultadoEstoque estoque_inserir(Estoque *estoque, const ItemEstoque *item);
 

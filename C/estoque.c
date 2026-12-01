@@ -4,8 +4,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int item_valido(const ItemEstoque *item) {
-    size_t tamCodigo = strlen(item->codigo);
+int estoque_item_valido(const ItemEstoque *item) {
+    size_t tamCodigo;
+    if (item == NULL) {
+        return 0;
+    }
+    tamCodigo = strlen(item->codigo);
     return tamCodigo > 0 && tamCodigo < TAM_CODIGO
         && tipo_sanguineo_valido(item->tipoSanguineo)
         && componente_valido(item->componente)
@@ -44,7 +48,7 @@ ResultadoEstoque estoque_inserir(Estoque *estoque, const ItemEstoque *item) {
     NoEstoque *novo;
     NoEstoque *ultimo;
 
-    if (estoque == NULL || item == NULL || !item_valido(item)) {
+    if (estoque == NULL || item == NULL || !estoque_item_valido(item)) {
         return ESTOQUE_PARAMETRO_INVALIDO;
     }
     if (estoque_buscar(estoque, item->codigo) != NULL) {
