@@ -87,6 +87,8 @@ java -cp bin br.org.cesar.rotavital.fila.TesteFila
 java -cp bin br.org.cesar.rotavital.historico.TestePilha
 java -cp bin br.org.cesar.rotavital.compatibilidade.TesteCompatibilidade   # Unidade 2
 java -cp bin br.org.cesar.rotavital.estoque.TesteValidade                  # Unidade 2
+java -cp bin br.org.cesar.rotavital.hash.TesteHashEstoque                  # Unidade 2
+java -cp bin br.org.cesar.rotavital.rota.TesteRota                         # Unidade 2
 ```
 
 No PowerShell, troque a linha do `javac` por:
@@ -163,19 +165,52 @@ Usa a lista encadeada de estoque da Unidade 1, mantida ordenada por validade, co
 | `int receptor` / `NoEstoque *atual` | `int receptor` / `NoEstoque atual` | índice do receptor na matriz e nó corrente do laço |
 | `int ano, mes, dia` (em `validade_para_int`) | `int ano, mes, dia` (em `Validade.paraInt`) | em C, aritmética com `data[i] - '0'`; em Java, `Integer.parseInt(substring)` |
 
+### Índice de estoque por hash (encadeamento separado)
+
+Tabela hash feita à mão (sem `java.util.HashMap`), usando como chave composta `<tipoSanguineo>|<componente>` (ex.: `"O+|Hemacias"`, `"A-|Hemacias"`). A escolha dessa chave — em vez do código do lote — reflete o fluxo do pedido hospitalar: o hospital informa tipo sanguíneo + hemocomponente, e a hash devolve diretamente os lotes daquele grupo, já mantidos ordenados por validade (`Estoque` + `inserirPorValidade`). A função de espalhamento é polinomial de base 31 com módulo a cada caractere (`capacidade` padrão `17`, número primo), garantindo índices idênticos em C e Java. Colisões são tratadas por **encadeamento separado** (`EntradaHash.proximo`).
+
+| C (`hash_estoque.h` / `.c`) | Java (`hash/IndiceEstoqueHash.java`) | Complexidade (médio / pior) |
+|---|---|---|
+| `hash_montar_chave(tipo, comp, saida)` | `IndiceEstoqueHash.montarChave(tipo, comp)` | O(1) |
+| `hash_calcular_indice(chave, cap)` | `IndiceEstoqueHash.calcularIndice(chave, cap)` | O(1) no domínio (≤ 19 chars) |
+| `hash_criar(cap)` / `hash_criar_padrao()` | `new IndiceEstoqueHash(cap)` / `new IndiceEstoqueHash()` | O(m) / O(1) |
+| `hash_inserir(tabela, &item)` | `inserir(item)` | O(1 + α + l) / O(k + l) |
+| `hash_consultar(tabela, tipo, comp)` | `consultar(tipo, comp)` | O(1 + α) / O(k) |
+| `hash_vence_primeiro(tabela, tipo, comp)` | `vencePrimeiro(tipo, comp)` | O(1 + α) / O(k) |
+| `hash_buscar_lote(tabela, tipo, comp, cod)` | `buscarLote(tipo, comp, cod)` | O(1 + α + l) / O(k + l) |
+| `hash_retirar(tabela, tipo, comp, cod, qtd)` | `retirar(tipo, comp, cod, qtd)` | O(1 + α + l) / O(k + l) |
+| `hash_remover_chave(tabela, tipo, comp)` | `removerChave(tipo, comp)` | O(1 + α + l) / O(k + l) |
+| `hash_total_disponivel(tabela, tipo, comp)` | `totalDisponivel(tipo, comp)` | O(1 + α + l) / O(k + l) |
+
+### Roteirização por vizinho mais próximo
+
+Heurística gulosa que parte de `origem` (Hemocentro `(0, 0)`) e, a cada passo, visita o hospital ainda não visitado com menor distância Euclidiana até o ponto atual, devolvendo a ordem da rota e a distância total. Em caso de empate de distância, prevalece o menor índice no vetor de entrada (`<` estrito), assegurando exatamente a mesma rota em C e Java.
+
+| C (`rota.h` / `.c`) | Java (`rota/Roteirizador.java`, `Ponto.java`, `ResultadoRota.java`) | Complexidade |
+|---|---|---|
+| `rota_distancia(a, b)` | `Roteirizador.distancia(a, b)` | O(1) |
+| `rota_vizinho_mais_proximo(origem, hospitais, n, &res)` | `Roteirizador.vizinhoMaisProximo(origem, hospitais)` | O(n²) tempo, O(n) espaço |
+| `rota_destruir(&res)` | sem equivalente (coletor de lixo) | O(1) |
+
+No cenário oficial do grupo — Hemocentro `(0, 0)`, Hospital Restauração `(10, 20)`, Hospital Português `(15, 5)` e Hospital Oswaldo Cruz `(5, 12)` — a rota obtida nas duas linguagens é: `Hemocentro -> Hospital Oswaldo Cruz -> Hospital Restauração -> Hospital Português` (distância total ≈ `38.25`).
+
 ### ▶️ Rodando os testes da Unidade 2
 
-Em C, os novos testes (`teste_compatibilidade.c` e `teste_validade.c`) já rodam junto com os outros em `testar.bat`, `./testar.sh` e `make teste`. Para compilar só eles:
+Em C, todos os testes (`teste_compatibilidade.c`, `teste_validade.c`, `teste_hash_estoque.c` e `teste_rota.c`) já rodam junto com os outros em `testar.bat`, `./testar.sh` e `make teste`. Para compilar só eles:
 
 ```
 cd C
 gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_compatibilidade teste_compatibilidade.c compatibilidade.c
 gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_validade teste_validade.c validade.c compatibilidade.c estoque.c comum.c
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_hash_estoque teste_hash_estoque.c hash_estoque.c validade.c compatibilidade.c estoque.c comum.c
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_rota teste_rota.c rota.c -lm
 ./bin/teste_compatibilidade
 ./bin/teste_validade
+./bin/teste_hash_estoque
+./bin/teste_rota
 ```
 
-Em Java, rode `TesteCompatibilidade` e `TesteValidade` (veja os comandos acima).
+Em Java, rode `TesteCompatibilidade`, `TesteValidade`, `TesteHashEstoque` e `TesteRota` (veja os comandos acima).
 
 Os testes de validade usam o **cenário oficial do grupo**: as bolsas 01 (O+, 10/12/2026), 02 (O+, 05/12/2026), 03 (A-, 08/12/2026) e 04 (AB+, 15/12/2026), e o pedido do Hospital Restauração por 2 bolsas A+. O teste de ponta a ponta insere as bolsas fora de ordem, confere a ordem por validade (02, 03, 01, 04), atende o pedido com o filtro de compatíveis (sai a 02 e depois a 03) e confere que sobram a 01 e a 04. As posições dos hospitais são usadas pela rota, que é de outro membro. Os demais lotes dos testes (L\*, V\*, X\*) são casos de borda sintéticos.
 
