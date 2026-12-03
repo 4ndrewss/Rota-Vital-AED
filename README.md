@@ -1,13 +1,13 @@
-# 🩸 Rota Vital — AED (Unidade 1)
+# 🩸 Rota Vital — Algoritmos e Estruturas de Dados (AED)
 
-Projeto Integrador Rota Vital: sistema de gestão e distribuição de hemocomponentes.
+Sistema de gestão, triagem e roteirização de distribuição de hemocomponentes, desenvolvido em **C** (alocação manual com `malloc`/`free` e ponteiros explícitos) e reimplementado em **Java** (estruturas construídas manualmente, sem coleções prontas da biblioteca padrão como `HashMap`, `LinkedList` ou `PriorityQueue`).
 
-Esta entrega é referente à disciplina de Algoritmos e Estruturas de Dados (AED), Unidade 1: implementação das estruturas básicas do domínio (estoque, requisições e histórico) em C, com reimplementação equivalente em Java.
+---
 
-## 📄 Relatório Técnico
+## 📄 Documentação Técnica e Relatórios
 
-Toda a tradução comentada C ↔ Java das três estruturas (estoque, fila, histórico):
-[`Rota_Vital__Traducoes_C_Java.pdf`](./docs/Rota_Vital_Traducoes_C_Java.pdf)
+* **Unidade 1 (Estruturas Básicas):** [`Rota_Vital_Traducoes_C_Java.pdf`](./docs/Rota_Vital_Traducoes_C_Java.pdf)
+* **Unidade 2 (Algoritmos, Complexidade e Integração):** Documentada nas seções técnicas deste README (e nos comentários de complexidade dos cabeçalhos `.h` e classes `.java`).
 
 ---
 
@@ -17,9 +17,9 @@ Toda a tradução comentada C ↔ Java das três estruturas (estoque, fila, hist
 |---|---|
 | Andrews Queiroz | [@4ndrewss](https://github.com/4ndrewss) |
 | Caio Gilles | [@CaioGilles](https://github.com/CaioGilles) |
-| Enzo Amorim | [ENZOBRS](https://github.com/ENZOBRS)
+| Enzo Amorim | [@ENZOBRS](https://github.com/ENZOBRS) |
 | Gabriela Bayo | [@gabibayo](https://github.com/gabibayo) |
-| Glauco Santos| [@glaucosantos002](https://github.com/glaucosantos002) |
+| Glauco Santos | [@glaucosantos002](https://github.com/glaucosantos002) |
 | Gustavo Veloso | [@velosogustavo](https://github.com/velosogustavo) |
 | Hilton Resende | [@HResende23](https://github.com/HResende23) |
 
@@ -27,219 +27,180 @@ Toda a tradução comentada C ↔ Java das três estruturas (estoque, fila, hist
 
 ## 📌 Gestão e Organização
 
-O acompanhamento das etapas de construção do Rota Vital, a divisão técnica da equipe e o backlog
-do projeto foram gerenciados via Trello.
+O acompanhamento das entregas, divisão de tarefas e backlog do projeto foram gerenciados via Trello:
+* 📋 **Quadro da Equipe:** [Acessar Trello](https://trello.com)
 
-📋 **Acesso ao Quadro:** [Acessar Trello da Equipe](https://trello.com/b/2mXGnXOQ/rota-vitalaedav1)
+---
 
-<img width="1277" height="718" alt="image" src="https://github.com/user-attachments/assets/9515d18a-1147-4551-adb4-b8f2a16c0ba7" />
+## 🗂️ Estrutura do Repositório
 
-## 🗂️ Organização
+* [`C/`](./C/) — Implementação das estruturas e algoritmos em C (`-std=c99`), suites de teste unitários e demonstração integrada (`main.c`).
+* [`Java/`](./Java/) — Reimplementação equivalente em Java (`src/br/org/cesar/rotavital/`), testes unitários e integração ponta a ponta (`ProcessadorPedido`).
 
-- [`C/`](./C/) — implementação das estruturas em C (malloc/free, ponteiros explícitos).
-- [`Java/`](./Java/) — reimplementação das mesmas estruturas em Java.
+---
 
-## 🧱 Estruturas
+## 🧱 Resumo das Entregas por Unidade
 
-- **Estoque** → lista encadeada
-- **Requisições hospitalares** → fila
-- **Histórico de operações** → pilha
+### Unidade 1 — Estruturas Básicas de Domínio
+* **Estoque (`estoque.h/.c` ↔ `Estoque.java`):** Lista simplesmente encadeada com inserção no fim, remoção, baixa de quantidade e consultas.
+* **Requisições Hospitalares (`fila.h/.c` ↔ `FilaRequisicoes.java`):** Fila FIFO com ponteiros/referências `inicio` e `fim` (`O(1)` para enfileirar e desenfileirar).
+* **Histórico de Operações (`pilha.h/.c` ↔ `PilhaHistorico.java`):** Pilha LIFO com ponteiro/referência `topo` (`O(1)` para empilhar e desempilhar, permitindo desfazer operações).
 
-## ⚙️ Implementação em C (Estoque, Fila e Pilha)
+### Unidade 2 — Algoritmos de Inteligência e Integração
+1. **Matriz de Compatibilidade ABO/Rh (`compatibilidade.h/.c` ↔ `CompatibilidadeABO.java`):** Matriz `8×8` (doador × receptor) para validação de doação em `O(1)`.
+2. **Prioridade por Validade / FEFO (`validade.h/.c` ↔ `Validade.java` e `Estoque.java`):** Inserção ordenada por data de validade (`AAAAMMDD`) em `O(n)`, garantindo que o lote que vence primeiro fique na cabeça da lista para consulta e baixa em `O(1)`.
+3. **Índice de Estoque por Hash (`hash_estoque.h/.c` ↔ `IndiceEstoqueHash.java`):** Tabela hash feita à mão com encadeamento separado (*separate chaining*), chave composta `<tipoSanguineo>|<componente>` e hash polinomial base 31.
+4. **Roteirização por Vizinho Mais Próximo (`rota.h/.c` ↔ `Roteirizador.java`):** Heurística gulosa em `O(n²)` que calcula a rota de menor distância Euclidiana a partir do Hemocentro.
+5. **Integração Completa (`main.c` ↔ `integracao/ProcessadorPedido.java`):** Dado um pedido hospitalar, consulta tipos compatíveis na matriz, localiza os lotes na tabela hash, prioriza o vencimento mais próximo (FEFO), dá baixa no estoque e calcula a rota de entrega.
 
-Código em [`C/`](./C/):
-- `comum.h` / `comum.c`: tipos compartilhados (hemocomponente) e validações (tipo sanguíneo, data `AAAA-MM-DD`).
-- `estoque.h` / `estoque.c` — **lista encadeada**: nó `NoEstoque`, `malloc`/`free`, inserir, remover, retirar bolsas e consultar (busca por código, total por tipo sanguíneo + hemocomponente). Novos itens entram no fim da lista.
-- `fila.h` / `fila.c` — **fila** de requisições hospitalares: nó `NoRequisicao`, ponteiros `inicio` e `fim`, enqueue/dequeue em O(1), consultas (frente, busca por id, posição na fila, pendências por hospital). Ordem FIFO.
-- `pilha.h` / `pilha.c` — **pilha** do histórico de operações: nó `NoOperacao`, ponteiro `topo`, push/pop em O(1), consultas (topo, contagem por tipo). Ordem LIFO — permite desfazer a última operação.
-- `main.c`: demonstração — mostra inserir/remover/consultar em cada estrutura separadamente (estoque, fila e histórico, com exemplo de desfazer).
-- `teste.h` + `teste_estoque.c`, `teste_fila.c`, `teste_pilha.c`: casos de teste de inserir/remover/consultar para cada estrutura, com saída `[PASSOU]`/`[FALHOU]` por caso.
+---
 
-### ▶️ Rodando os testes pelo terminal
+## ▶️ Como Compilar e Executar
 
-Requer `gcc` no PATH (MinGW/MSYS2 no Windows).
+### 1. Versão em C (requer `gcc` no PATH)
 
-```
+**Rodar todos os testes (Unidade 1 + Unidade 2):**
+```bash
 cd C
 testar.bat        # Windows (cmd ou PowerShell)
 ./testar.sh       # Linux, macOS, WSL ou Git Bash
 ```
 
-Saída esperada (trecho):
-
-```
-=== Testes: Estoque (lista encadeada) ===
-
- Inserir
-  [PASSOU] Inserir em lista vazia
-  [PASSOU] Inserir no fim mantem ordem de cadastro
-  ...
-Resultado: 14/14 casos passaram
-...
-=== TODOS OS TESTES PASSARAM ===
-```
-
-O script retorna código de saída 0 se tudo passar e 1 se algum caso falhar.
-
-### 🖥️ Rodando a demonstração
-
-```
+**Rodar a demonstração integrada (`main.c`):**
+```bash
 cd C
-mkdir bin         # só na primeira vez (os scripts de teste também criam)
-gcc -std=c99 -o bin/rotavital main.c estoque.c fila.c pilha.c comum.c
-bin\rotavital     # Windows
-./bin/rotavital   # Linux, macOS, WSL ou Git Bash
+mkdir -p bin
+gcc -std=c99 -Wall -Wextra -pedantic -o bin/rotavital main.c compatibilidade.c hash_estoque.c validade.c rota.c estoque.c comum.c -lm
+./bin/rotavital   # ou bin\rotavital no Windows
 ```
 
-## ☕ Implementação em Java (Estoque, Fila e Pilha)
+### 2. Versão em Java (requer JDK 11+ no PATH)
 
-Código em [`Java/src/br/org/cesar/rotavital/`](./Java/src/br/org/cesar/rotavital/):
-- `comum/TipoHemocomponente.java` e `comum/Validacao.java`: equivalentes a `comum.h` / `comum.c`.
-- `estoque/ItemEstoque.java`: modelo do lote (equivalente ao struct `ItemEstoque` de `estoque.h`).
-- `estoque/Estoque.java` — **lista encadeada** com nós próprios (sem `java.util.LinkedList`), referência `inicio`, inserir no fim, remover, retirar bolsas e as mesmas consultas da versão em C (busca por código, total por tipo sanguíneo + hemocomponente). Dados inválidos lançam `IllegalArgumentException`; código duplicado, item inexistente e quantidade insuficiente lançam `EstoqueException` (com o `Motivo`, equivalente a `ResultadoEstoque` em C).
-- `estoque/TesteEstoque.java`: casos de teste equivalentes a `teste_estoque.c`, com a mesma saída `[PASSOU]`/`[FALHOU]`.
-- `fila/Requisicao.java`: modelo da requisição (POJO com construtor vazio e getters/setters, pronto para virar JSON no Spring Boot).
-- `fila/FilaRequisicoes.java` — **fila** com nós próprios (sem `java.util.Queue`), referências `inicio` e `fim`, `enfileirar`/`desenfileirar` em O(1) e as mesmas consultas da versão em C. Dados inválidos lançam `IllegalArgumentException` e desenfileirar fila vazia lança `FilaVaziaException`. Os métodos não usam `synchronized` nesta entrega (Unidade 1) — controle de concorrência fica fora do escopo de AED e pode ser adicionado depois, se a classe virar um `@Service` do Spring.
-- `fila/TesteFila.java`: casos de teste equivalentes a `teste_fila.c`, com a mesma saída `[PASSOU]`/`[FALHOU]`.
-- `historico/TipoOperacao.java` e `historico/Operacao.java`: equivalentes ao enum `TipoOperacao` e ao struct `Operacao` de `pilha.h`.
-- `historico/PilhaHistorico.java` — **pilha** com nós próprios (sem `java.util.Stack`/`Deque`), referência `topo`, `empilhar`/`desempilhar` em O(1) e as mesmas consultas da versão em C (topo, contagem por tipo). Dados inválidos lançam `IllegalArgumentException` e desempilhar histórico vazio lança `PilhaVaziaException`.
-- `historico/TestePilha.java`: casos de teste equivalentes a `teste_pilha.c`, com a mesma saída `[PASSOU]`/`[FALHOU]`.
-
-### ▶️ Rodando os testes em Java
-
-Requer JDK 11+ no PATH. No Git Bash, Linux ou macOS:
-
-```
+**Compilar todo o projeto:**
+```bash
 cd Java
-javac -d bin $(find src -name "*.java")
+# Linux / macOS / Git Bash:
+javac -encoding UTF-8 -d bin $(find src -name "*.java")
+
+# Windows PowerShell:
+javac -encoding UTF-8 -d bin (Get-ChildItem -Recurse src -Filter *.java).FullName
+```
+
+**Executar as suítes de teste (Unidade 1 + Unidade 2 + Integração):**
+```bash
+# Unidade 1
 java -cp bin br.org.cesar.rotavital.estoque.TesteEstoque
 java -cp bin br.org.cesar.rotavital.fila.TesteFila
 java -cp bin br.org.cesar.rotavital.historico.TestePilha
-java -cp bin br.org.cesar.rotavital.compatibilidade.TesteCompatibilidade   # Unidade 2
-java -cp bin br.org.cesar.rotavital.estoque.TesteValidade                  # Unidade 2
-java -cp bin br.org.cesar.rotavital.hash.TesteHashEstoque                  # Unidade 2
-java -cp bin br.org.cesar.rotavital.rota.TesteRota                         # Unidade 2
+
+# Unidade 2 e Integração Ponta a Ponta
+java -cp bin br.org.cesar.rotavital.compatibilidade.TesteCompatibilidade
+java -cp bin br.org.cesar.rotavital.estoque.TesteValidade
+java -cp bin br.org.cesar.rotavital.hash.TesteHashEstoque
+java -cp bin br.org.cesar.rotavital.rota.TesteRota
+java -cp bin br.org.cesar.rotavital.integracao.TestePedidoCompleto
 ```
 
-No PowerShell, troque a linha do `javac` por:
+---
 
-```
-javac -d bin (Get-ChildItem -Recurse src -Filter *.java).FullName
-```
+## 🧬 Unidade 2: Detalhamento Técnico, Complexidade e Tradução C ↔ Java
 
-## 🧬 Unidade 2: Compatibilidade ABO/Rh e prioridade por validade
+### 1. Matriz de Compatibilidade ABO/Rh
 
-Os mesmos algoritmos estão em C e em Java, com nomes equivalentes e os mesmos casos de teste (mesmos resultados nas duas linguagens). A complexidade de cada função está comentada no código, ao lado dela.
+Matriz `8×8` (doador × receptor) seguindo os índices `0=A+ 1=A- 2=B+ 3=B- 4=AB+ 5=AB- 6=O+ 7=O-`.
+* **Nota de domínio:** Por simplificação documentada no projeto, plasma e plaquetas utilizam a mesma matriz de compatibilidade do concentrado de hemácias.
 
-### Matriz de compatibilidade ABO/Rh
-
-Matriz 8×8 doador × receptor para concentrado de hemácias, com os índices `0=A+ 1=A- 2=B+ 3=B- 4=AB+ 5=AB- 6=O+ 7=O-`. Por simplificação, plasma e plaquetas usam a mesma matriz (na prática eles têm regras próprias).
-
-| C (`compatibilidade.h` / `.c`) | Java (`compatibilidade/CompatibilidadeABO.java`) | Complexidade |
+| C (`compatibilidade.h` / `.c`) | Java (`CompatibilidadeABO.java`) | Complexidade |
 |---|---|---|
-| `compat_indice_tipo(tipo)`: texto para índice, ou `TIPO_INVALIDO` (-1) | `indiceTipo(tipo)` | O(1) |
-| `compat_nome_tipo(indice)` | `nomeTipo(indice)` | O(1) |
-| `compat_pode_doar_indice(doador, receptor)` | `podeDoarIndice(doador, receptor)` | O(1) |
-| `compat_pode_doar("O-", "A+")`: tipo inválido retorna 0 | `podeDoar("O-", "A+")`: tipo inválido retorna `false` | O(1) |
+| `compat_indice_tipo(tipo)` | `indiceTipo(tipo)` | **O(1)** — laço fixo de no máximo 8 comparações |
+| `compat_nome_tipo(indice)` | `nomeTipo(indice)` | **O(1)** — acesso direto ao vetor por índice |
+| `compat_pode_doar_indice(d, r)` | `podeDoarIndice(d, r)` | **O(1)** — acesso direto `MATRIZ[d][r]` |
+| `compat_pode_doar(doador, receptor)` | `podeDoar(doador, receptor)` | **O(1)** — duas buscas fixas + acesso `O(1)` |
 
-### Prioridade por validade (o que vence primeiro sai primeiro)
+---
 
-Usa a lista encadeada de estoque da Unidade 1, mantida ordenada por validade, com a data mais próxima no início. As datas `AAAA-MM-DD` são comparadas como o inteiro `AAAAMMDD`. Quando duas validades são iguais, quem chegou antes sai antes. **Num estoque ordenado por validade, insira sempre com a função de inserção por validade**, porque o `inserir` da Unidade 1 põe o lote no fim e quebra a ordem.
+### 2. Prioridade por Validade (FEFO — *First Expired, First Out*)
 
-| C (`validade.h` / `.c`) | Java (`estoque/Validade.java` e métodos em `estoque/Estoque.java`) | Complexidade |
+Reutiliza a lista encadeada `Estoque` da Unidade 1, mantendo os nós ordenados de forma crescente pela validade convertida para inteiro `AAAAMMDD`. Em caso de validades iguais, aplica-se FIFO (quem chegou antes permanece na frente).
+
+| C (`validade.h` / `.c`) | Java (`Validade.java` / `Estoque.java`) | Complexidade |
 |---|---|---|
-| `validade_para_int(data)`: `AAAAMMDD`, ou -1 se a data for inválida | `Validade.paraInt(data)` | O(1) |
-| `validade_converter_ddmmaaaa("10/12/2026", saida)`: formato do grupo para `AAAA-MM-DD` | `Validade.converterDdMmAaaa("10/12/2026")` | O(1) |
-| `estoque_inserir_por_validade(estoque, &item)` | `inserirPorValidade(item)` | O(n) |
-| `estoque_ordenado_por_validade(estoque)`: confere a ordem e detecta mistura com o `inserir` da Unidade 1 | `ordenadoPorValidade()` | O(n) |
-| `estoque_vence_primeiro(estoque)` | `vencePrimeiro()` | O(1) |
-| `estoque_dar_baixa_vence_primeiro(estoque, &removido)`: tira o nó e libera com `free` | `darBaixaVencePrimeiro()` | O(1) |
-| `estoque_vence_primeiro_compativel(estoque, tipoReceptor, componente)` | `vencePrimeiroCompativel(tipoReceptor, componente)` | O(n) |
+| `validade_para_int(data)` | `Validade.paraInt(data)` | **O(1)** — conversão de string de tamanho fixo (10 chars) |
+| `validade_converter_ddmmaaaa(in, out)` | `Validade.converterDdMmAaaa(in)` | **O(1)** — reposicionamento fixo de substrings |
+| `estoque_inserir_por_validade(est, &item)` | `inserirPorValidade(item)` | **O(n)** — checagem de duplicidade `O(n)` + busca da posição `O(n)` |
+| `estoque_ordenado_por_validade(est)` | `ordenadoPorValidade()` | **O(n)** — varredura linear única comparando nós adjacentes |
+| `estoque_vence_primeiro(est)` | `vencePrimeiro()` | **O(1)** — acesso direto à cabeça da lista (`inicio`) |
+| `estoque_dar_baixa_vence_primeiro(est, &rem)` | `darBaixaVencePrimeiro()` | **O(1)** — religação do ponteiro/referência `inicio` |
+| `estoque_vence_primeiro_compativel(est, rec, comp)` | `vencePrimeiroCompativel(rec, comp)` | **O(n)** — varredura até o primeiro nó compatível (`O(1)` por nó) |
 
-`estoque_vence_primeiro_compativel` / `vencePrimeiroCompativel` são o ponto de integração: devolvem o lote do hemocomponente pedido que vence antes entre os tipos compatíveis com o receptor. Para dar baixa em parte dele, use `estoque_retirar` / `retirar` da Unidade 1 com o código do lote.
+---
 
-### Tradução C → Java: structs, campos e variáveis
+### 3. Índice de Estoque por Hash (Encadeamento Separado)
 
-**Matriz de compatibilidade** (`compatibilidade.h` / `.c` → `CompatibilidadeABO.java`)
+* **Escolha da Chave:** `<tipoSanguineo>|<componente>` (ex.: `"O+|Hemacias"`), pois a requisição hospitalar informa tipo sanguíneo e hemocomponente (nunca o código interno do lote). Cada entrada aponta para uma lista `Estoque` já ordenada por validade.
+* **Função de Espalhamento e Colisão:** Hash polinomial de base 31 com módulo a cada caractere (`capacidade` padrão `17`, número primo), garantindo índices idênticos entre C (`unsigned long`) e Java (`long` com `& 0xFF`). Colisões são tratadas por **encadeamento separado** (`EntradaHash.proximo`).
 
-| C | Java | Observação |
+| C (`hash_estoque.h` / `.c`) | Java (`IndiceEstoqueHash.java`) | Complexidade (Médio / Pior) |
 |---|---|---|
-| `#define NUM_TIPOS_SANGUINEOS 8` | `public static final int NUM_TIPOS_SANGUINEOS = 8` | constante de compilação → constante de classe |
-| `#define TIPO_INVALIDO (-1)` | `public static final int TIPO_INVALIDO = -1` | mesmo valor sentinela nas duas linguagens |
-| `static const char *NOMES_TIPOS[NUM_TIPOS_SANGUINEOS]` | `private static final String[] NOMES_TIPOS` | vetor de ponteiros para `char` → vetor de `String`; a comparação troca `strcmp(...) == 0` por `equals` |
-| `static const int MATRIZ[8][8]` (valores 0/1) | `private static final boolean[][] MATRIZ` (valores `T`/`F`) | `int` usado como booleano → `boolean` de verdade; em Java, `T` e `F` são apelidos de `true` e `false` |
-| retorno `int` (1/0) de `compat_pode_doar` | retorno `boolean` de `podeDoar` | |
-| `const char *tipo` = `NULL` | `String tipo` = `null` | |
-| `int i` (laço de `compat_indice_tipo`) | `int i` | |
+| `hash_montar_chave(tipo, comp, saida)` | `montarChave(tipo, comp)` | **O(1)** |
+| `hash_calcular_indice(chave, cap)` | `calcularIndice(chave, cap)` | **O(1)** no domínio (chaves ≤ 19 chars) |
+| `hash_criar(cap)` / `hash_criar_padrao()` | `new IndiceEstoqueHash(cap)` / `()` | **O(m)** (alocação dos `m` baldes) / **O(1)** padrão |
+| `hash_inserir(tab, &item)` | `inserir(item)` | **O(1 + α + l)** médio / **O(k + l)** pior caso |
+| `hash_consultar(tab, tipo, comp)` | `consultar(tipo, comp)` | **O(1 + α)** médio / **O(k)** pior caso |
+| `hash_vence_primeiro(tab, tipo, comp)` | `vencePrimeiro(tipo, comp)` | **O(1 + α)** médio / **O(k)** pior caso |
+| `hash_buscar_lote(tab, tipo, comp, cod)` | `buscarLote(tipo, comp, cod)` | **O(1 + α + l)** médio / **O(k + l)** pior caso |
+| `hash_retirar(tab, tipo, comp, cod, qtd)` | `retirar(tipo, comp, cod, qtd)` | **O(1 + α + l)** médio / **O(k + l)** pior caso |
+| `hash_remover_chave(tab, tipo, comp)` | `removerChave(tipo, comp)` | **O(1 + α + l)** médio / **O(k + l)** pior caso |
+| `hash_total_disponivel(tab, tipo, comp)` | `totalDisponivel(tipo, comp)` | **O(1 + α + l)** médio / **O(k + l)** pior caso |
 
-**Prioridade por validade** (`estoque.h` + `validade.h` / `.c` → `ItemEstoque.java`, `Estoque.java`, `Validade.java`)
+*(Onde `m` = capacidade de baldes, `k` = chaves distintas, `α = k/m` = fator de carga, e `l` = lotes na chave).*
 
-| C | Java | Observação |
+---
+
+### 4. Roteirização por Vizinho Mais Próximo
+
+Heurística gulosa que parte do ponto de origem (`Hemocentro`) e visita iterativamente o hospital não visitado de menor distância Euclidiana. Em caso de empate de distância, prevalece o menor índice (`<` estrito), assegurando rotas idênticas nas duas linguagens.
+
+| C (`rota.h` / `.c`) | Java (`Roteirizador.java`) | Complexidade |
 |---|---|---|
-| `typedef struct { ... } ItemEstoque` | `public class ItemEstoque` | struct → classe com campos privados e getters/setters |
-| `char codigo[TAM_CODIGO]` (`TAM_CODIGO` 16, com o `'\0'`) | `private String codigo` (`ItemEstoque.TAM_CODIGO` = 15 caracteres) | vetor de tamanho fixo → `String`; em Java não há `'\0'`, por isso 15 |
-| `char tipoSanguineo[TAM_TIPO_SANGUINEO]` | `private String tipoSanguineo` | `TAM_TIPO_SANGUINEO` não tem equivalente: a validação usa `Validacao.tipoSanguineoValido` |
-| `TipoHemocomponente componente` | `private TipoHemocomponente componente` | `enum` de C → `enum` de Java (`comum/TipoHemocomponente.java`) |
-| `int quantidade` | `private int quantidade` | |
-| `char validade[TAM_DATA]` (`"AAAA-MM-DD"`) | `private String validade` | `TAM_DATA` não tem equivalente: a validação usa `Validacao.dataValida` |
-| `typedef struct NoEstoque { ItemEstoque item; struct NoEstoque *proximo; } NoEstoque` | `private static class NoEstoque { final ItemEstoque item; NoEstoque proximo; }` (dentro de `Estoque`) | o nó com **ponteiro** `*proximo` vira classe com **referência** `proximo`. Em C o item fica **por valor** dentro do nó; em Java o nó guarda a referência a uma **cópia** (`new ItemEstoque(item)`) |
-| `typedef struct { NoEstoque *inicio; int tamanho; } Estoque` | `public class Estoque` com `private NoEstoque inicio; private int tamanho;` | a struct passada por ponteiro (`Estoque *estoque`) vira o próprio objeto (`this`) |
-| `Estoque *estoque_criar(void)` / `estoque_destruir(&estoque)` | `new Estoque()` / sem equivalente | o coletor de lixo libera a memória |
-| `typedef enum { ESTOQUE_OK, ... } ResultadoEstoque` | exceções | `ESTOQUE_OK` → retorno normal; `ESTOQUE_PARAMETRO_INVALIDO` → `IllegalArgumentException`; `ESTOQUE_CODIGO_DUPLICADO`, `ESTOQUE_NAO_ENCONTRADO` e `ESTOQUE_QUANTIDADE_INSUFICIENTE` → `EstoqueException` com `Motivo.CODIGO_DUPLICADO`, `NAO_ENCONTRADO` e `QUANTIDADE_INSUFICIENTE`; `ESTOQUE_ERRO_MEMORIA` → sem equivalente (a JVM lança `OutOfMemoryError`) |
-| `NoEstoque *novo = malloc(sizeof(NoEstoque))` (em `estoque_inserir_por_validade`) | `NoEstoque novo = new NoEstoque(new ItemEstoque(item))` (em `inserirPorValidade`) | `malloc` → `new` |
-| `NoEstoque *anterior` | `NoEstoque anterior` | percorre a lista até a posição de inserção |
-| `int dataNovo` | `int dataNovo` | validade do novo lote como `AAAAMMDD` |
-| `NoEstoque *primeiro` + `free(primeiro)` (em `estoque_dar_baixa_vence_primeiro`) | `inicio = inicio.proximo` (em `darBaixaVencePrimeiro`) | sem `free`: o nó sem referência é recolhido pelo coletor de lixo |
-| parâmetro de saída `ItemEstoque *removido` (cópia feita antes do `free`) | valor de retorno `ItemEstoque removido` | |
-| retorno `NoEstoque *` de `estoque_vence_primeiro` e `estoque_vence_primeiro_compativel` (ponteiro para o nó interno) | retorno `ItemEstoque` (cópia) de `vencePrimeiro` e `vencePrimeiroCompativel` | Java não expõe o nó: devolve uma cópia do item, como o `buscar` da Unidade 1 |
-| `int receptor` / `NoEstoque *atual` | `int receptor` / `NoEstoque atual` | índice do receptor na matriz e nó corrente do laço |
-| `int ano, mes, dia` (em `validade_para_int`) | `int ano, mes, dia` (em `Validade.paraInt`) | em C, aritmética com `data[i] - '0'`; em Java, `Integer.parseInt(substring)` |
+| `rota_distancia(a, b)` | `distancia(a, b)` | **O(1)** — aritmética fixa + raiz quadrada |
+| `rota_vizinho_mais_proximo(orig, hosp, n, &res)` | `vizinhoMaisProximo(orig, hosp)` | **O(n²)** tempo (laços aninhados) / **O(n)** espaço (`visitado` + `ordem`) |
+| `rota_destruir(&res)` | *(Coletor de lixo da JVM)* | **O(1)** |
 
-### Índice de estoque por hash (encadeamento separado)
+---
 
-Tabela hash feita à mão (sem `java.util.HashMap`), usando como chave composta `<tipoSanguineo>|<componente>` (ex.: `"O+|Hemacias"`, `"A-|Hemacias"`). A escolha dessa chave — em vez do código do lote — reflete o fluxo do pedido hospitalar: o hospital informa tipo sanguíneo + hemocomponente, e a hash devolve diretamente os lotes daquele grupo, já mantidos ordenados por validade (`Estoque` + `inserirPorValidade`). A função de espalhamento é polinomial de base 31 com módulo a cada caractere (`capacidade` padrão `17`, número primo), garantindo índices idênticos em C e Java. Colisões são tratadas por **encadeamento separado** (`EntradaHash.proximo`).
+### 5. Integração Completa (`main.c` ↔ `ProcessadorPedido.java`)
 
-| C (`hash_estoque.h` / `.c`) | Java (`hash/IndiceEstoqueHash.java`) | Complexidade (médio / pior) |
+Dado um pedido hospitalar (tipo receptor, hemocomponente, quantidade e destinos), o algoritmo executa os 4 módulos em conjunto:
+1. Itera pelos 8 tipos sanguíneos filtrando doadores compatíveis via `CompatibilidadeABO.podeDoar` (`O(1)`).
+2. Consulta na `IndiceEstoqueHash` o lote que vence antes (`vencePrimeiro`) para cada tipo compatível (`O(1 + α)` médio).
+3. Seleciona globalmente a bolsa de menor validade (`Validade.paraInt`), dá baixa via `retirar` e repete até suprir a quantidade pedida (`O(q · (1 + α + l))` médio, onde `q` é a quantidade pedida).
+4. Calcula a rota de entrega entre os hospitais via `Roteirizador.vizinhoMaisProximo` (`O(n²)`).
+
+---
+
+## 🔄 Tradução Comentada C → Java (Structs, Ponteiros e Memória)
+
+### Estruturas e Tipos da Unidade 2
+
+| Conceito em C | Equivalente em Java | Justificativa Técnica |
 |---|---|---|
-| `hash_montar_chave(tipo, comp, saida)` | `IndiceEstoqueHash.montarChave(tipo, comp)` | O(1) |
-| `hash_calcular_indice(chave, cap)` | `IndiceEstoqueHash.calcularIndice(chave, cap)` | O(1) no domínio (≤ 19 chars) |
-| `hash_criar(cap)` / `hash_criar_padrao()` | `new IndiceEstoqueHash(cap)` / `new IndiceEstoqueHash()` | O(m) / O(1) |
-| `hash_inserir(tabela, &item)` | `inserir(item)` | O(1 + α + l) / O(k + l) |
-| `hash_consultar(tabela, tipo, comp)` | `consultar(tipo, comp)` | O(1 + α) / O(k) |
-| `hash_vence_primeiro(tabela, tipo, comp)` | `vencePrimeiro(tipo, comp)` | O(1 + α) / O(k) |
-| `hash_buscar_lote(tabela, tipo, comp, cod)` | `buscarLote(tipo, comp, cod)` | O(1 + α + l) / O(k + l) |
-| `hash_retirar(tabela, tipo, comp, cod, qtd)` | `retirar(tipo, comp, cod, qtd)` | O(1 + α + l) / O(k + l) |
-| `hash_remover_chave(tabela, tipo, comp)` | `removerChave(tipo, comp)` | O(1 + α + l) / O(k + l) |
-| `hash_total_disponivel(tabela, tipo, comp)` | `totalDisponivel(tipo, comp)` | O(1 + α + l) / O(k + l) |
+| `static const int MATRIZ[8][8]` (`1`/`0`) | `private static final boolean[][] MATRIZ` (`T`/`F`) | Substitui inteiros usados como flags por tipo booleano nativo, mantendo o mesmo mapeamento `MATRIZ[doador][receptor]`. |
+| `typedef struct NoEstoque { ItemEstoque item; struct NoEstoque *proximo; }` | `private static class NoEstoque { final ItemEstoque item; NoEstoque proximo; }` | O ponteiro auto-referenciado `*proximo` torna-se referência de objeto. Em C, `item` é copiado por valor dentro da struct; em Java, o construtor cria uma cópia defensiva (`new ItemEstoque(item)`). |
+| `typedef struct EntradaHash { char chave[32]; Estoque *lotes; struct EntradaHash *proximo; }` | `private static class EntradaHash { final String chave; final Estoque lotes; EntradaHash proximo; }` | Implementa o encadeamento separado manualmente sem `HashMap` ou `LinkedList`. |
+| `EntradaHash **baldes` alocado com `calloc` | `private final EntradaHash[] baldes = new EntradaHash[capacidade]` | Vetor dinâmico de ponteiros inicializados com `NULL` equivale diretamente ao array de referências inicializadas com `null` na JVM. |
+| `unsigned long hash` em `hash_calcular_indice` | `long hash` com `(chave.charAt(i) & 0xFF)` | Garante aritmética sem sinal de byte e evita *overflow*, produzindo exatamente os mesmos índices de balde nas duas linguagens. |
+| `Ponto *ordem` e `int *visitado` (`malloc`/`calloc`/`free`) | `Ponto[] ordem` e `boolean[] visitado` | Vetores alocados dinamicamente em C viram arrays tipados em Java, dispensando `rota_destruir` graças ao *Garbage Collector*. |
+| `ResultadoEstoque` / `ResultadoHash` (`enum` de retorno) | `IllegalArgumentException` e `EstoqueException` | Códigos de erro retornados por valor em C são traduzidos para exceções de validação e domínio em Java. |
 
-### Roteirização por vizinho mais próximo
+---
 
-Heurística gulosa que parte de `origem` (Hemocentro `(0, 0)`) e, a cada passo, visita o hospital ainda não visitado com menor distância Euclidiana até o ponto atual, devolvendo a ordem da rota e a distância total. Em caso de empate de distância, prevalece o menor índice no vetor de entrada (`<` estrito), assegurando exatamente a mesma rota em C e Java.
+## 🧪 Cenário Oficial Validado (Ponta a Ponta)
 
-| C (`rota.h` / `.c`) | Java (`rota/Roteirizador.java`, `Ponto.java`, `ResultadoRota.java`) | Complexidade |
-|---|---|---|
-| `rota_distancia(a, b)` | `Roteirizador.distancia(a, b)` | O(1) |
-| `rota_vizinho_mais_proximo(origem, hospitais, n, &res)` | `Roteirizador.vizinhoMaisProximo(origem, hospitais)` | O(n²) tempo, O(n) espaço |
-| `rota_destruir(&res)` | sem equivalente (coletor de lixo) | O(1) |
-
-No cenário oficial do grupo — Hemocentro `(0, 0)`, Hospital Restauração `(10, 20)`, Hospital Português `(15, 5)` e Hospital Oswaldo Cruz `(5, 12)` — a rota obtida nas duas linguagens é: `Hemocentro -> Hospital Oswaldo Cruz -> Hospital Restauração -> Hospital Português` (distância total ≈ `38.25`).
-
-### ▶️ Rodando os testes da Unidade 2
-
-Em C, todos os testes (`teste_compatibilidade.c`, `teste_validade.c`, `teste_hash_estoque.c` e `teste_rota.c`) já rodam junto com os outros em `testar.bat`, `./testar.sh` e `make teste`. Para compilar só eles:
-
-```
-cd C
-gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_compatibilidade teste_compatibilidade.c compatibilidade.c
-gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_validade teste_validade.c validade.c compatibilidade.c estoque.c comum.c
-gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_hash_estoque teste_hash_estoque.c hash_estoque.c validade.c compatibilidade.c estoque.c comum.c
-gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_rota teste_rota.c rota.c -lm
-./bin/teste_compatibilidade
-./bin/teste_validade
-./bin/teste_hash_estoque
-./bin/teste_rota
-```
-
-Em Java, rode `TesteCompatibilidade`, `TesteValidade`, `TesteHashEstoque` e `TesteRota` (veja os comandos acima).
-
-Os testes de validade usam o **cenário oficial do grupo**: as bolsas 01 (O+, 10/12/2026), 02 (O+, 05/12/2026), 03 (A-, 08/12/2026) e 04 (AB+, 15/12/2026), e o pedido do Hospital Restauração por 2 bolsas A+. O teste de ponta a ponta insere as bolsas fora de ordem, confere a ordem por validade (02, 03, 01, 04), atende o pedido com o filtro de compatíveis (sai a 02 e depois a 03) e confere que sobram a 01 e a 04. As posições dos hospitais são usadas pela rota, que é de outro membro. Os demais lotes dos testes (L\*, V\*, X\*) são casos de borda sintéticos.
+Nos testes integrados (`C/main.c` e `TestePedidoCompleto.java`), ambas as linguagens executam o mesmo cenário e produzem exatamente a mesma saída:
+* **Estoque inicial:** `Bolsa 01` (`O+`, `10/12/2026`), `Bolsa 02` (`O+`, `05/12/2026`), `Bolsa 03` (`A-`, `08/12/2026`) e `Bolsa 04` (`AB+`, `15/12/2026`).
+* **Pedido:** Hospital Restauração solicita **2 bolsas de Hemácias** para receptor **`A+`**.
+* **Alocação (Matriz + Hash + FEFO):**
+  1. Compatíveis com `A+`: `A+`, `A-`, `O+`, `O-` (`Bolsa 04` de `AB+` é descartada).
+  2. Entre os compatíveis, sai primeiro **`Bolsa 02` (`O+`, vence `05/12/2026`)** e em seguida **`Bolsa 03` (`A-`, vence `08/12/2026`)**.
+* **Rota (Vizinho Mais Próximo):** Partindo de `Hemocentro (0, 0)` → `Hospital Oswaldo Cruz (5, 12)` → `Hospital Restauração (10, 20)` → `Hospital Português (15, 5)`, com distância total **`≈ 38.25`**.
