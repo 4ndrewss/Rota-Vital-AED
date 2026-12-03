@@ -4,6 +4,36 @@ Projeto Integrador Rota Vital: sistema de gestão e distribuição de hemocompon
 
 Esta entrega é referente à disciplina de Algoritmos e Estruturas de Dados (AED), Unidade 1: implementação das estruturas básicas do domínio (estoque, requisições e histórico) em C, com reimplementação equivalente em Java.
 
+## 📄 Relatório Técnico
+
+Toda a tradução comentada C ↔ Java das três estruturas (estoque, fila, histórico):
+[`Rota_Vital__Traducoes_C_Java.pdf`](./docs/Rota_Vital_Traducoes_C_Java.pdf)
+
+---
+
+## 👥 Membros da Equipe
+
+| Integrante | GitHub |
+|---|---|
+| Andrews Queiroz | [@4ndrewss](https://github.com/4ndrewss) |
+| Caio Gilles | [@CaioGilles](https://github.com/CaioGilles) |
+| Enzo Amorim | [ENZOBRS](https://github.com/ENZOBRS)
+| Gabriela Bayo | [@gabibayo](https://github.com/gabibayo) |
+| Glauco Santos| [@glaucosantos002](https://github.com/glaucosantos002) |
+| Gustavo Veloso | [@velosogustavo](https://github.com/velosogustavo) |
+| Hilton Resende | [@HResende23](https://github.com/HResende23) |
+
+---
+
+## 📌 Gestão e Organização
+
+O acompanhamento das etapas de construção do Rota Vital, a divisão técnica da equipe e o backlog
+do projeto foram gerenciados via Trello.
+
+📋 **Acesso ao Quadro:** [Acessar Trello da Equipe](https://trello.com/b/2mXGnXOQ/rota-vitalaedav1)
+
+<img width="1277" height="718" alt="image" src="https://github.com/user-attachments/assets/9515d18a-1147-4551-adb4-b8f2a16c0ba7" />
+
 ## 🗂️ Organização
 
 - [`C/`](./C/) — implementação das estruturas em C (malloc/free, ponteiros explícitos).
@@ -213,35 +243,3 @@ gcc -std=c99 -Wall -Wextra -pedantic -o bin/teste_rota teste_rota.c rota.c -lm
 Em Java, rode `TesteCompatibilidade`, `TesteValidade`, `TesteHashEstoque` e `TesteRota` (veja os comandos acima).
 
 Os testes de validade usam o **cenário oficial do grupo**: as bolsas 01 (O+, 10/12/2026), 02 (O+, 05/12/2026), 03 (A-, 08/12/2026) e 04 (AB+, 15/12/2026), e o pedido do Hospital Restauração por 2 bolsas A+. O teste de ponta a ponta insere as bolsas fora de ordem, confere a ordem por validade (02, 03, 01, 04), atende o pedido com o filtro de compatíveis (sai a 02 e depois a 03) e confere que sobram a 01 e a 04. As posições dos hospitais são usadas pela rota, que é de outro membro. Os demais lotes dos testes (L\*, V\*, X\*) são casos de borda sintéticos.
-
----
-
-## 👥 Membros da Equipe
-
-| Integrante | GitHub |
-|---|---|
-| Andrews Queiroz | [@4ndrewss](https://github.com/4ndrewss) |
-| Caio Gilles | [@CaioGilles](https://github.com/CaioGilles) |
-| Enzo Amorim | [ENZOBRS](https://github.com/ENZOBRS)
-| Gabriela Bayo | [@gabibayo](https://github.com/gabibayo) |
-| Glauco Santos| [@glaucosantos002](https://github.com/glaucosantos002) |
-| Gustavo Veloso | [@velosogustavo](https://github.com/velosogustavo) |
-| Hilton Resende | [@HResende23](https://github.com/HResende23) |
-
----
-
-## 📌 Gestão e Organização
-
-O acompanhamento das etapas de construção do Rota Vital, a divisão técnica da equipe e o backlog
-do projeto foram gerenciados via Trello.
-
-📋 **Acesso ao Quadro:** [Acessar Trello da Equipe](https://trello.com/b/2mXGnXOQ/rota-vitalaedav1)
-
-<img width="1277" height="718" alt="image" src="https://github.com/user-attachments/assets/9515d18a-1147-4551-adb4-b8f2a16c0ba7" />
-
----
-
-## 📄 Relatório Técnico
-
-Toda a tradução comentada C ↔ Java das três estruturas (estoque, fila, histórico):
-[`Rota_Vital__Traducoes_C_Java.pdf`](./docs/Rota_Vital_Traducoes_C_Java.pdf)
