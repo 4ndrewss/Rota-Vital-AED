@@ -7,7 +7,7 @@ Sistema de gestão, triagem e roteirização de distribuição de hemocomponente
 ## 📄 Documentação Técnica e Relatórios
 
 * **Unidade 1 (Estruturas Básicas):** [`Rota_Vital_Traducoes_C_Java.pdf`](./docs/Rota_Vital_Traducoes_C_Java.pdf)
-* **Unidade 2 (Algoritmos, Complexidade e Integração):** Documentada nas seções técnicas deste README (e nos comentários de complexidade dos cabeçalhos `.h` e classes `.java`).
+* **Unidade 2 (Algoritmos, Complexidade e Integração):** [`Rota_Vital_U2_Traducao_e_Complexidade.pdf`](./docs/Rota_Vital_U2_Traducao_e_Complexidade.pdf)
 
 ---
 
