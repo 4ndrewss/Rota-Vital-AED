@@ -28,7 +28,8 @@ Sistema de gestão, triagem e roteirização de distribuição de hemocomponente
 ## 📌 Gestão e Organização
 
 O acompanhamento das entregas, divisão de tarefas e backlog do projeto foram gerenciados via Trello:
-* 📋 **Quadro da Equipe:** [Acessar Trello](https://trello.com)
+* 📋 **Quadro da Equipe:** [Acessar Trello](https://trello.com/b/2mXGnXOQ/rota-vitalaedav2)
+<img width="1345" height="812" alt="image" src="https://github.com/user-attachments/assets/c32e97fc-ea60-4aa1-813a-c5750132e329" />
 
 ---
 
